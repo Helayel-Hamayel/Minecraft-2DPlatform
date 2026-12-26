@@ -4,7 +4,6 @@ const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 let isPaused = false;
 let waterTickCounter = 0;
-let inventoryFullTimer = 0; // counts down while the "inventory full" message shows
 
 ctx.imageSmoothingEnabled = false;
 ctx.webkitImageSmoothingEnabled = false;
@@ -323,6 +322,7 @@ function generateUndergroundOres(col, row) {
 // Inputs
 // L : Toggle to swap between textures and flat colors
 // E  : Open or close the inventory
+// Q  : Throw one of the selected item
 // 1-9: Pick a hotbar slot
 // ESC: Pause the game, or close the inventory if it is open
 const keys = {};
@@ -359,6 +359,7 @@ window.addEventListener("keydown", (e) => {
   }
 
   keys[e.code] = true;
+  if (e.code === "KeyQ" && !e.repeat && !isPaused) throwActiveItem();
   if (hotbarIndex !== -1) selectSlot(hotbarIndex);
 
   if (e.code === "KeyL") settings.lowLagMode = !settings.lowLagMode;
@@ -479,8 +480,6 @@ function resize() {
 }
 
 function update() {
-  if (inventoryFullTimer > 0) inventoryFullTimer--;
-
   const feetY = player.y + player.height;
   const inWater = isTouchingWater(player.y, feetY);
   const jumping = keys["Space"] || keys["KeyW"] || keys["ArrowUp"];
@@ -557,6 +556,7 @@ function update() {
   }
 
   updateClouds();
+  updateDrops();
 
   camera.x = player.x - camera.width / 2 + player.width / 2;
   camera.y = player.y - camera.height / 2 + player.height / 2;
@@ -663,10 +663,6 @@ function update() {
         // If tool mismatch (and block requires a tool), freeze everything
         if (requiredTool && requiredTool !== activeId) {
           mouse.breakProgress = 0;
-        } else if (!isDestroyedCompletely && !hasRoomFor(dropId)) {
-          // Nowhere to put the drop, so keep the block instead of losing it
-          mouse.breakProgress = 0;
-          inventoryFullTimer = 60;
         } else {
           if (mouse.targetCol !== mouseCol || mouse.targetRow !== mouseRow) {
             mouse.targetCol = mouseCol;
@@ -677,7 +673,7 @@ function update() {
           mouse.breakProgress += 2.5;
 
           if (mouse.breakProgress >= 100) {
-            // Only generate and pick up inventory item if it wasn't destroyed completely
+            // Only drop an item if it wasn't destroyed completely
             if (!isDestroyedCompletely) {
               let correspondingBlockId = targetBlock;
               if (targetBlock === BLOCKS.GRASS)
@@ -687,7 +683,8 @@ function update() {
                 targetBlock === BLOCKS.STONE
                   ? "assets/images/texture/block/cobblestone.png"
                   : IMAGES[correspondingBlockId].src;
-              addItem(new Item(dropId, dropName, blockImgSrc, correspondingBlockId));
+              const drop = new Item(dropId, dropName, blockImgSrc, correspondingBlockId);
+              dropFromBlock(drop, mouseCol, mouseRow);
             }
 
             world[mouseCol][mouseRow] = BLOCKS.AIR;
@@ -721,7 +718,7 @@ function update() {
   }
 }
 
-function render() {
+function render(blend = 1) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   ctx.save();
@@ -771,6 +768,8 @@ function render() {
       }
     }
   }
+
+  drawDrops(blend);
 
   // --- DRAW PLAYER ---
   const pixelSize = 32;
@@ -894,13 +893,6 @@ function render() {
     18,
     27,
   );
-
-  if (inventoryFullTimer > 0) {
-    ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
-    ctx.fillRect(10, 42, 215, 26);
-    ctx.fillStyle = "#FF5555";
-    ctx.fillText("Inventory full! Place something first", 18, 59);
-  }
 }
 
 // Physics always runs 60 steps per second, whatever the monitor's refresh rate is.
@@ -939,7 +931,7 @@ function loop(now) {
         const blended = {};
         for (const k in current) blended[k] = previous[k] + (current[k] - previous[k]) * t;
         restore(blended);
-        render();
+        render(t);
         restore(current);
     } else {
         render();

@@ -41,32 +41,17 @@ function getActiveItem() {
   return inventory[activeSlotIndex];
 }
 
-// A slot already holding this item that still has space, or -1
-function findStackWithSpace(itemId) {
-  return inventory.findIndex(
-    (item) => item && item.id === itemId && item.isStackable && item.count < MAX_STACK,
+function hasRoomFor(newItem) {
+  return inventory.some(
+    (item) => !item || (item.canStackWith(newItem) && item.count < MAX_STACK),
   );
 }
 
-function hasRoomFor(itemId) {
-  return findStackWithSpace(itemId) !== -1 || inventory.includes(null);
-}
-
-// Fills an existing stack first, then the first empty slot (hotbar before backpack).
-// Returns false if there is no room.
-function addItem(newItem) {
-  const stackIndex = findStackWithSpace(newItem.id);
-
-  if (newItem.isStackable && stackIndex !== -1) {
-    inventory[stackIndex].count++;
-  } else {
-    const emptyIndex = inventory.indexOf(null);
-    if (emptyIndex === -1) return false;
-    inventory[emptyIndex] = newItem;
-  }
-
+// Put a stack anywhere in the inventory. Returns whatever didn't fit, or null.
+function addItem(stack) {
+  const leftover = storeStack(stack, 0, inventory.length - 1);
   renderSlots();
-  return true;
+  return leftover;
 }
 
 // Uses up one of the selected item
@@ -76,6 +61,16 @@ function useActiveItem() {
 
   item.count--;
   if (item.count <= 0) inventory[activeSlotIndex] = null;
+  renderSlots();
+}
+
+// Q key: throw one of the selected item
+function throwActiveItem() {
+  const item = getActiveItem();
+  if (!item) return;
+
+  throwItem(item.split(1));
+  if (item.count === 0) inventory[activeSlotIndex] = null;
   renderSlots();
 }
 
@@ -136,6 +131,7 @@ function selectSlot(index) {
 // Right click      : pick up half, or place one
 // Shift + click    : send a stack between the hotbar and the backpack
 // 1-9 over a slot  : swap it with that hotbar slot
+// Click outside    : throw the held stack, or just one with right click
 const inventoryScreen = document.getElementById("inventoryScreen");
 const itemTooltip = document.getElementById("itemTooltip");
 const heldItemElement = document.getElementById("heldItem");
@@ -221,6 +217,12 @@ function quickMoveSlot(index) {
     : storeStack(item, 0, HOTBAR_SIZE - 1);
 }
 
+function throwHeldItem(amount) {
+  throwItem(heldItem.split(amount));
+  if (heldItem.count === 0) heldItem = null;
+  updateInventoryScreen();
+}
+
 function swapHoveredWithHotbar(hotbarIndex) {
   const index = getHoveredSlot();
   if (index === -1 || heldItem) return;
@@ -263,8 +265,15 @@ function initInventoryScreen() {
 
   inventoryScreen.addEventListener("mousedown", (event) => {
     event.preventDefault();
+    if (event.button !== 0 && event.button !== 2) return;
+
+    if (!event.target.closest(".inventory-window")) {
+      if (heldItem) throwHeldItem(event.button === 0 ? heldItem.count : 1);
+      return;
+    }
+
     const index = getHoveredSlot();
-    if (index === -1 || (event.button !== 0 && event.button !== 2)) return;
+    if (index === -1) return;
 
     const wasHolding = heldItem !== null;
     if (event.shiftKey && !wasHolding) quickMoveSlot(index);
@@ -287,13 +296,11 @@ function initInventoryScreen() {
 }
 
 function setInventoryOpen(open) {
-  // Put the held item back before closing. If it doesn't fit, stay open so it isn't lost
+  // Put the held item back before closing, or throw it if there is no room
   if (!open && heldItem) {
-    heldItem = storeStack(heldItem, 0, inventory.length - 1);
-    if (heldItem) {
-      updateInventoryScreen();
-      return;
-    }
+    const leftover = addItem(heldItem);
+    if (leftover) throwItem(leftover);
+    heldItem = null;
   }
 
   isInventoryOpen = open;
