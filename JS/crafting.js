@@ -6,17 +6,7 @@ const GRID_SIZE = 3;
 let craftingSize = 2; // 2 in the inventory, 3 at a crafting table
 
 //--------------------------------------------
-// Items that can be crafted. block is the name in BLOCKS, for items you can place
-const CRAFTED_ITEMS = {
-  planks: { name: "Oak Planks", icon: "assets/images/blocks/oak_planks.png", block: "PLANKS" },
-  stick: { name: "Stick", icon: "assets/images/items/stick.png" },
-  crafting_table: {
-    name: "Crafting Table",
-    icon: "assets/images/blocks/crafting_table_front.png",
-    block: "CRAFTING_TABLE",
-  },
-};
-
+// Recipes
 // Each letter in the pattern is an item id from the key, and a space is an empty slot.
 // A recipe works anywhere in the grid, and mirrored too.
 const RECIPES = [
@@ -24,13 +14,6 @@ const RECIPES = [
   { pattern: ["P", "P"], key: { P: "planks" }, result: "stick", count: 4 },
   { pattern: ["PP", "PP"], key: { P: "planks" }, result: "crafting_table", count: 1 },
 ];
-
-function createCraftedItem(id, count) {
-  const type = CRAFTED_ITEMS[id];
-  const item = new Item(id, type.name, type.icon, type.block ? BLOCKS[type.block] : null);
-  item.count = count;
-  return item;
-}
 
 //--------------------------------------------
 // Matching recipes
@@ -77,7 +60,7 @@ function craftOnce() {
   const recipe = findRecipe();
   if (!recipe) return;
 
-  const result = createCraftedItem(recipe.result, recipe.count);
+  const result = createItem(recipe.result, recipe.count);
   if (!heldItem) {
     heldItem = result;
   } else if (heldItem.canStackWith(result) && heldItem.count + result.count <= MAX_STACK) {
@@ -92,7 +75,7 @@ function craftOnce() {
 function craftAll() {
   const recipe = findRecipe();
   while (recipe && findRecipe() === recipe) {
-    const result = createCraftedItem(recipe.result, recipe.count);
+    const result = createItem(recipe.result, recipe.count);
     if (!canFitStack(result)) return;
     addItem(result);
     useIngredients();
@@ -134,5 +117,5 @@ function renderCrafting() {
 
   const recipe = findRecipe();
   resultSlot.replaceChildren();
-  if (recipe) drawItem(resultSlot, createCraftedItem(recipe.result, recipe.count));
+  if (recipe) drawItem(resultSlot, createItem(recipe.result, recipe.count));
 }

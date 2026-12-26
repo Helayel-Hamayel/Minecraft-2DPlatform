@@ -1,17 +1,4 @@
 /*-- GLOBAL SETUP ------------------*/
-* {
-  font-family: 'Minecraft', sans-serif;
-  font-weight: 400;
-  font-size: calc(8 * var(--px));
-  padding: 0;
-  margin: 0;
-  user-select: none;
-}
-
-*, *::before, *::after {
-    box-sizing: border-box;
-}
-
 :root {
     --current-panorama: url('../assets/images/panoramas/pano_1.webp');
     --x-pos: -57px;

@@ -1,36 +1,12 @@
-// Items, inventory and hotbar (game.html). Loaded after common.js and before game.js
+// Inventory and hotbar (game.html). The items themselves are in items.js
 
 const HOTBAR_SIZE = 9;
 const BACKPACK_SIZE = 27;
 const CRAFT_FIRST = HOTBAR_SIZE + BACKPACK_SIZE; // first slot of the crafting grid
 const CRAFT_SLOTS = 9;
-const MAX_STACK = 64;
 
 const SLOT_WIDTH = 20;
 const START_OFFSET = -1;
-
-class Item {
-  constructor(id, name, iconUrl, blockId = null, isStackable = true) {
-    this.id = id;
-    this.name = name;
-    this.iconUrl = iconUrl;
-    this.blockId = blockId;
-    this.isStackable = isStackable;
-    this.count = 1;
-  }
-
-  canStackWith(other) {
-    return this.isStackable && other.isStackable && this.id === other.id;
-  }
-
-  // Take some off this stack and return them as a new stack
-  split(amount) {
-    const part = new Item(this.id, this.name, this.iconUrl, this.blockId, this.isStackable);
-    part.count = amount;
-    this.count -= amount;
-    return part;
-  }
-}
 
 // One list for everything: slots 0-8 are the hotbar, 9-35 are the backpack,
 // and 36-44 are the crafting grid (see crafting.js)
@@ -168,7 +144,7 @@ function getHoveredItem() {
   const element = document.elementFromPoint(cursor.x, cursor.y);
   if (element && element.closest("#craftingResult")) {
     const recipe = findRecipe();
-    return recipe && createCraftedItem(recipe.result, recipe.count);
+    return recipe && createItem(recipe.result, recipe.count);
   }
   return inventory[getHoveredSlot()];
 }
@@ -347,7 +323,5 @@ initInventoryScreen();
 
 //--------------------------------------------
 // Starting tools
-addItem(new Item("pickaxe", "Pickaxe", "assets/images/items/diamond_pickaxe.png", null, false));
-addItem(new Item("shovel", "Shovel", "assets/images/items/diamond_shovel.png", null, false));
-addItem(new Item("axe", "Axe", "assets/images/items/diamond_axe.png", null, false));
+["pickaxe", "shovel", "axe"].forEach((id) => addItem(createItem(id)));
 selectSlot(0);

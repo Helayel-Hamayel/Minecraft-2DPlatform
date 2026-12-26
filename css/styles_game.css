@@ -6,18 +6,8 @@
 }
 
 * {
-    font-family: 'Minecraft', sans-serif;
-    font-weight: 400;
-    font-size: calc(8 * var(--px));
     color: white;
-    padding: 0;
-    margin: 0;
-    user-select: none;
     text-decoration: none;
-}
-
-*, *::before, *::after {
-    box-sizing: border-box;
 }
 
 body { 
@@ -127,16 +117,10 @@ body:has(#inventoryScreen.active, #gameMenu.active) .hud-container {
     image-rendering: pixelated;
 }
 
-.slot {
-    position: relative;
-}
 .item-count {
     position: absolute;
     bottom: 1px;
     right: 2px;
-    font-family: 'Minecraft', sans-serif;
-    font-size: 8px;
-    color: white;
     text-shadow: 1px 1px 0px #2c2c2c;
     pointer-events: none;
 }

@@ -41,19 +41,13 @@ function throwItem(item) {
 function isSolidForDrops(col, row) {
   if (isWorldEdge(col) || row >= GRID_HEIGHT) return true;
   if (row < 0) return false;
-  const block = world[col][row];
-  return (
-    block !== BLOCKS.AIR &&
-    block !== BLOCKS.WATER &&
-    block !== BLOCKS.WOOD &&
-    block !== BLOCKS.LEAVES
-  );
+  return isSolidBlock(world[col][row]);
 }
 
 // Wood and leaves only hold a drop that lands on them from above, same as the player
 function isPlatform(col, row) {
   if (row < 0 || row >= GRID_HEIGHT || isWorldEdge(col)) return false;
-  return world[col][row] === BLOCKS.WOOD || world[col][row] === BLOCKS.LEAVES;
+  return Boolean(getBlockType(world[col][row]).platform);
 }
 
 // Check every cell the drop would cover at this position

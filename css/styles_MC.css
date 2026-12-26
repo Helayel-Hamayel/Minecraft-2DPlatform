@@ -1,9 +1,3 @@
-/* One Minecraft pixel. --gui is set in common.js from the window size */
-:root {
-    --gui: 3;
-    --px: calc(var(--gui) * 1px);
-}
-
 /* These are drawn in Minecraft pixels and enlarged as a whole, so inside them 1px is one pixel */
 .mc-button,
 .mc-toggleButton,
