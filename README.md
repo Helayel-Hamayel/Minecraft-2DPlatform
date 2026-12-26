@@ -22,17 +22,17 @@ A lightweight, browser-based 2D recreation of Minecraft built from scratch using
 ### Main Title Screen
 The game kicks off with a classic title dashboard. Before jumping into the world, you can use the interface options to set your custom map size (height and width) and pick your starting biome to customize how the terrain generates.
 
-![Main Game Menu](assets/images/readmePictures/main.png)
+![Main Game Menu](docs/main_menu.webp)
 
 ### Custom Setup & Biome Selection
 Choose your generation biome and set custom map constraints directly from the customized bottom interface panel:
 
-![Biome Selection Screen](assets/images/readmePictures/BiomeSelection.png)
+![Biome Selection Screen](docs/biome_selection.webp)
 
 ### Gameplay & Mining Mechanics
 Mine and build elements safely inside a precision-calculated interaction boundary centered around the player asset:
 
-![Gameplay Mechanics](assets/images/readmePictures/Gameplay.png)
+![Gameplay Mechanics](docs/gameplay.png)
 
 ---
 

@@ -5,9 +5,9 @@
 // Toggle different Panoramas
 function initPanorama() {
   const panoramas = [
-    "url('../assets/images/Panorama/pano_1.png')",
-    "url('../assets/images/Panorama/pano_2.png')",
-    "url('../assets/images/Panorama/pano_3.png')",
+    "url('../assets/images/panoramas/pano_1.webp')",
+    "url('../assets/images/panoramas/pano_2.webp')",
+    "url('../assets/images/panoramas/pano_3.webp')",
   ];
   let currentIndex = 0;
 
@@ -24,25 +24,44 @@ function initPanorama() {
 }
 
 //--------------------------------------------
-// ===== Toggle Song on/off in Main Menu =====
-// The <audio> tag has "loop", so the song restarts by itself
+// ===== Song in Main Menu =====
+// Plays by itself, and the button turns it on or off.
+// The <audio> tag has "loop", so the song restarts when it ends
 function initMusic() {
   const menuMusic = document.getElementById("menu-music");
+  const musicButton = document.getElementById("audioOnOff");
   if (!menuMusic) return;
 
   menuMusic.volume = 0.6;
 
-  onClick(document.getElementById("audioOnOff"), (event) => {
+  // The button icon always follows what the song is really doing
+  const setIcon = (position) =>
+    document.documentElement.style.setProperty("--x-pos", position);
+  menuMusic.addEventListener("play", () => setIcon("-29px"));
+  menuMusic.addEventListener("pause", () => setIcon("-57px"));
+
+  playAudio(menuMusic);
+
+  // Browsers can block music until the first click or key press, so try again then.
+  // The music button is skipped because it already starts the song itself.
+  const startIfBlocked = (event) => {
+    window.removeEventListener("pointerdown", startIfBlocked);
+    window.removeEventListener("keydown", startIfBlocked);
+    const usedMusicButton = musicButton && musicButton.contains(event.target);
+    if (menuMusic.paused && !usedMusicButton) playAudio(menuMusic);
+  };
+  window.addEventListener("pointerdown", startIfBlocked);
+  window.addEventListener("keydown", startIfBlocked);
+
+  onClick(musicButton, (event) => {
     event.preventDefault();
     playSfx(0);
 
     if (menuMusic.paused) {
       menuMusic.currentTime = 0;
       playAudio(menuMusic);
-      document.documentElement.style.setProperty("--x-pos", "-29px");
     } else {
       menuMusic.pause();
-      document.documentElement.style.setProperty("--x-pos", "-57px");
     }
   });
 }

@@ -13,7 +13,7 @@
 }
 
 :root {
-    --current-panorama: url('../assets/images/Panorama/pano_1.png');
+    --current-panorama: url('../assets/images/panoramas/pano_1.webp');
     --x-pos: -57px;
 }
 
@@ -130,7 +130,7 @@ footer p {
 
     border-radius: 16px;
 
-    background-image: url('../assets/images/spritesheets/window_GUI.png');
+    background-image: url('../assets/images/ui/window.png');
     background-repeat: no-repeat;
     background-position: top left;
     background-size: 101.5% 182%;    

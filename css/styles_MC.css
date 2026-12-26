@@ -9,7 +9,7 @@
     transform: scale(3.5); 
     margin: 30px 0; 
 
-    background-image: url('../assets/images/spritesheets/widgets.png');
+    background-image: url('../assets/images/ui/widgets.png');
     background-repeat: no-repeat;
     
     background-position: 0px -66px; 
@@ -52,7 +52,7 @@
     transform: scale(2.5); 
     margin: 40px 20px; 
 
-    background-image: url('../assets/images/spritesheets/Extra.png');
+    background-image: url('../assets/images/ui/extra.png');
     background-repeat: no-repeat;
     image-rendering: pixelated; 
     

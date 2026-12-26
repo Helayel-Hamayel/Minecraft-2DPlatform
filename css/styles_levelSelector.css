@@ -15,7 +15,7 @@
 }
 
 body {
-    background-image: url("../assets/images/texture/block/dark_dirt.png");
+    background-image: url("../assets/images/blocks/dark_dirt.png");
     background-repeat: repeat;
     background-size: 42px;
     min-height: 100vh;       

@@ -312,7 +312,7 @@ initInventoryScreen();
 
 //--------------------------------------------
 // Starting tools
-addItem(new Item("pickaxe", "Pickaxe", "assets/images/texture/tools/diamond_pickaxe.png", null, false));
-addItem(new Item("shovel", "Shovel", "assets/images/texture/tools/diamond_shovel.png", null, false));
-addItem(new Item("axe", "Axe", "assets/images/texture/tools/diamond_axe.png", null, false));
+addItem(new Item("pickaxe", "Pickaxe", "assets/images/items/diamond_pickaxe.png", null, false));
+addItem(new Item("shovel", "Shovel", "assets/images/items/diamond_shovel.png", null, false));
+addItem(new Item("axe", "Axe", "assets/images/items/diamond_axe.png", null, false));
 selectSlot(0);

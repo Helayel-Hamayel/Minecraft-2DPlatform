@@ -82,20 +82,20 @@ const IMAGES = {
 };
 
 // Set paths for every single block type
-IMAGES[BLOCKS.GRASS].src = "assets/images/texture/block/grass_block_side.png";
-IMAGES[BLOCKS.DIRT].src = "assets/images/texture/block/dirt.png";
-IMAGES[BLOCKS.STONE].src = "assets/images/texture/block/stone.png";
-IMAGES[BLOCKS.COAL].src = "assets/images/texture/block/coal_ore.png";
-IMAGES[BLOCKS.IRON].src = "assets/images/texture/block/iron_ore.png";
-IMAGES[BLOCKS.WOOD].src = "assets/images/texture/block/oak_log.png";
-IMAGES[BLOCKS.LEAVES].src = "assets/images/texture/block/oak_leaves.png";
-IMAGES[BLOCKS.BEDROCK].src = "assets/images/texture/block/bedrock.png";
-IMAGES[BLOCKS.WORLDEDGE].src = "assets/images/texture/block/forceField.png";
-IMAGES[BLOCKS.DIAMOND].src = "assets/images/texture/block/diamond_ore.png";
-IMAGES[BLOCKS.WATER].src = "assets/images/texture/block/water.png";
-IMAGES[BLOCKS.SAND].src = "assets/images/texture/block/sand.png";
-IMAGES[BLOCKS.SNOW].src = "assets/images/texture/block/snow.png";
-IMAGES[BLOCKS.ICE].src = "assets/images/texture/block/ice.png";
+IMAGES[BLOCKS.GRASS].src = "assets/images/blocks/grass_block_side.png";
+IMAGES[BLOCKS.DIRT].src = "assets/images/blocks/dirt.png";
+IMAGES[BLOCKS.STONE].src = "assets/images/blocks/stone.png";
+IMAGES[BLOCKS.COAL].src = "assets/images/blocks/coal_ore.png";
+IMAGES[BLOCKS.IRON].src = "assets/images/blocks/iron_ore.png";
+IMAGES[BLOCKS.WOOD].src = "assets/images/blocks/oak_log.png";
+IMAGES[BLOCKS.LEAVES].src = "assets/images/blocks/oak_leaves.png";
+IMAGES[BLOCKS.BEDROCK].src = "assets/images/blocks/bedrock.png";
+IMAGES[BLOCKS.WORLDEDGE].src = "assets/images/blocks/force_field.png";
+IMAGES[BLOCKS.DIAMOND].src = "assets/images/blocks/diamond_ore.png";
+IMAGES[BLOCKS.WATER].src = "assets/images/blocks/water.png";
+IMAGES[BLOCKS.SAND].src = "assets/images/blocks/sand.png";
+IMAGES[BLOCKS.SNOW].src = "assets/images/blocks/snow.png";
+IMAGES[BLOCKS.ICE].src = "assets/images/blocks/ice.png";
 
 const LOADED_IMAGES = {};
 Object.keys(IMAGES).forEach((key) => {
@@ -681,7 +681,7 @@ function update() {
 
               const blockImgSrc =
                 targetBlock === BLOCKS.STONE
-                  ? "assets/images/texture/block/cobblestone.png"
+                  ? "assets/images/blocks/cobblestone.png"
                   : IMAGES[correspondingBlockId].src;
               const drop = new Item(dropId, dropName, blockImgSrc, correspondingBlockId);
               dropFromBlock(drop, mouseCol, mouseRow);
@@ -954,7 +954,7 @@ requestAnimationFrame(loop);
 // Songs. The game starts with the first one, and the pause menu button switches between them
 let indexSong = 0; // tracking current song playing
 const songs = ["Sweden", "Alpha", "[Muted]"];
-const songsPaths = ["assets/audio/Minecraft Music - Sweden.mp3", "assets/audio/Minecraft Music - Alpha.mp3", null];
+const songsPaths = ["assets/audio/music/sweden.mp3", "assets/audio/music/alpha.mp3", null];
 const songPlayer = document.getElementById("game-music");
 const songButton = document.getElementById("songButton");
 
