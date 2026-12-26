@@ -1,7 +1,14 @@
+/* Drawn in Minecraft pixels and enlarged with transform, so inside them 1px is one pixel */
+.hud-container,
+.inventory-window,
+#heldItem {
+    --px: 1px;
+}
+
 * {
     font-family: 'Minecraft', sans-serif;
     font-weight: 400;
-    font-size: 48px;
+    font-size: calc(8 * var(--px));
     color: white;
     padding: 0;
     margin: 0;
@@ -36,8 +43,13 @@ canvas { display: block;
     justify-content: center;
     align-items: center;
     flex-direction: column;
-    gap: 12px;
+    gap: calc(6 * var(--px));
     z-index: 9999;
+}
+
+#gameMenu > span {
+    font-size: calc(14 * var(--px));
+    margin-bottom: calc(4 * var(--px));
 }
 
 #gameMenu.active {
@@ -46,18 +58,23 @@ canvas { display: block;
 
 .hud-container {
     position: fixed;
-    bottom: 40px;          
+    bottom: calc(6 * var(--px));
     left: 50%;
-    transform: translateX(-50%) scale(3); 
+    transform: translateX(-50%) scale(var(--gui));
     transform-origin: bottom center;
     image-rendering: pixelated; 
     pointer-events: none; 
     z-index: 9999;
 }
 
+/* The hotbar would only peek out from behind these screens */
+body:has(#inventoryScreen.active, #gameMenu.active) .hud-container {
+    display: none;
+}
+
 .hotbar-wrapper {
     position: relative;
-    width: 186px;          
+    width: 182px;
     height: 22px;          
     background-image: url('../assets/images/ui/widgets.png');
     background-position: 0px 0px; 
@@ -139,7 +156,7 @@ canvas { display: block;
     display: flex;
 }
 
-/* Sizes are in Minecraft pixels, then everything is scaled up 3x */
+/* Sizes are in Minecraft pixels, then everything is scaled up by --gui */
 .inventory-window {
     flex-shrink: 0;
     width: 176px;
@@ -153,7 +170,7 @@ canvas { display: block;
         1px 0 0 #000000,
         0 1px 0 #000000,
         -1px 0 0 #000000;
-    transform: scale(3);
+    transform: scale(var(--gui));
     image-rendering: pixelated;
 }
 
@@ -207,7 +224,7 @@ canvas { display: block;
     position: fixed;
     width: 16px;
     height: 16px;
-    transform: translate(-50%, -50%) scale(3);
+    transform: translate(-50%, -50%) scale(var(--gui));
     pointer-events: none;
 }
 
@@ -215,23 +232,12 @@ canvas { display: block;
 #itemTooltip {
     display: none;
     position: fixed;
-    padding: 8px 12px;
-    font-size: 24px;
-    line-height: 24px;
+    padding: calc(3 * var(--px)) calc(4 * var(--px));
+    line-height: 1;
     white-space: nowrap;
-    text-shadow: 3px 3px 0 #3f3f3f;
+    text-shadow: var(--px) var(--px) 0 #3f3f3f;
     background: rgba(16, 0, 16, 0.94);
-    border: 3px solid #2a0a5e;
-    outline: 3px solid rgba(16, 0, 16, 0.94);
+    border: var(--px) solid #2a0a5e;
+    outline: var(--px) solid rgba(16, 0, 16, 0.94);
     pointer-events: none;
-}
-
-@media (max-width: 560px), (max-height: 600px) {
-    .inventory-window {
-        transform: scale(2);
-    }
-
-    #heldItem {
-        transform: translate(-50%, -50%) scale(2);
-    }
 }

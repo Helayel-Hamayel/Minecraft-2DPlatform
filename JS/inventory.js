@@ -249,7 +249,9 @@ function updateCursor() {
     const item = isInventoryOpen && !heldItem ? inventory[getHoveredSlot()] : null;
     itemTooltip.style.display = item ? "block" : "none";
     if (item) itemTooltip.innerText = item.name;
-    itemTooltip.style.left = `${cursor.x + 20}px`;
+    // Keep it on screen when the mouse is near the right edge
+    const maxLeft = window.innerWidth - itemTooltip.offsetWidth - 8;
+    itemTooltip.style.left = `${Math.min(cursor.x + 20, maxLeft)}px`;
     itemTooltip.style.top = `${cursor.y - 40}px`;
   }
 }

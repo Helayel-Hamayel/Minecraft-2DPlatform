@@ -975,13 +975,7 @@ function initMusic() {
     songPlayer.volume = 0.6; // same as the main menu
     playCurrentSong();
 
-    // Browsers can block music until the player clicks or presses a key,
-    // so start it then if it isn't playing yet
-    const startIfBlocked = () => {
-        if (songsPaths[indexSong] && songPlayer.paused) playAudio(songPlayer);
-    };
-    window.addEventListener("pointerdown", startIfBlocked, { once: true });
-    window.addEventListener("keydown", startIfBlocked, { once: true });
+    autoplayMusic(songPlayer, () => songsPaths[indexSong] !== null);
 
     onClick(songButton, (e) => {
         e.preventDefault();

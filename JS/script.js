@@ -34,30 +34,29 @@ function initMusic() {
 
   menuMusic.volume = 0.6;
 
-  // The button icon always follows what the song is really doing
-  const setIcon = (position) =>
-    document.documentElement.style.setProperty("--x-pos", position);
-  menuMusic.addEventListener("play", () => setIcon("-29px"));
-  menuMusic.addEventListener("pause", () => setIcon("-57px"));
+  // The button shows if music is turned on. It can be on and still silent for a moment,
+  // because Firefox and Chrome wait for the first click or key press before playing sound.
+  let isMusicOn = true;
+  const updateIcon = () =>
+    document.documentElement.style.setProperty("--x-pos", isMusicOn ? "-29px" : "-57px");
+  updateIcon();
 
-  playAudio(menuMusic);
-
-  // Browsers can block music until the first click or key press, so try again then.
-  // The music button is skipped because it already starts the song itself.
-  const startIfBlocked = (event) => {
-    window.removeEventListener("pointerdown", startIfBlocked);
-    window.removeEventListener("keydown", startIfBlocked);
-    const usedMusicButton = musicButton && musicButton.contains(event.target);
-    if (menuMusic.paused && !usedMusicButton) playAudio(menuMusic);
-  };
-  window.addEventListener("pointerdown", startIfBlocked);
-  window.addEventListener("keydown", startIfBlocked);
+  // Clicks on the music button are left to its own listener below
+  autoplayMusic(menuMusic, (event) => {
+    const usedMusicButton = event && musicButton && musicButton.contains(event.target);
+    return isMusicOn && !usedMusicButton;
+  });
 
   onClick(musicButton, (event) => {
     event.preventDefault();
     playSfx(0);
 
-    if (menuMusic.paused) {
+    // Turned on but still blocked by the browser: this click is what starts it
+    const wasBlocked = isMusicOn && menuMusic.paused;
+    isMusicOn = wasBlocked || !isMusicOn;
+    updateIcon();
+
+    if (isMusicOn) {
       menuMusic.currentTime = 0;
       playAudio(menuMusic);
     } else {

@@ -1,3 +1,17 @@
+/* One Minecraft pixel. --gui is set in common.js from the window size */
+:root {
+    --gui: 3;
+    --px: calc(var(--gui) * 1px);
+}
+
+/* These are drawn in Minecraft pixels and enlarged as a whole, so inside them 1px is one pixel */
+.mc-button,
+.mc-toggleButton,
+.TutorialWindow {
+    zoom: var(--gui);
+    --px: 1px;
+}
+
 .mc-button {
     display: flex;
     justify-content: center;
@@ -6,8 +20,7 @@
     width: 200px;
     height: 20px;
     
-    transform: scale(3.5); 
-    margin: 30px 0; 
+    flex-shrink: 0;
 
     background-image: url('../assets/images/ui/widgets.png');
     background-repeat: no-repeat;
@@ -49,8 +62,8 @@
     width: 27px;
     height: 26px;
     
-    transform: scale(2.5); 
-    margin: 40px 20px; 
+    flex-shrink: 0;
+    zoom: calc(var(--gui) * 0.75);
 
     background-image: url('../assets/images/ui/extra.png');
     background-repeat: no-repeat;
