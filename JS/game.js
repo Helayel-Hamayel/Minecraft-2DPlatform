@@ -120,6 +120,14 @@ const player = {
   fallGravity: 0.85, // while coming down, stronger so it doesn't feel floaty
   maxFallSpeed: 16, // stays at half a block per step so you can't fall through the floor
   jumpForce: -11.5,
+
+  // In water
+  waterSpeedFactor: 0.5, // walking and sprinting are half as fast
+  sinkSpeed: 1.5,
+  diveSpeed: 4, // holding the crouch key
+  swimSpeed: -3.5, // holding the jump key
+  waterDrag: 0.15, // how quickly you reach those speeds, lower feels thicker
+  climbOutForce: -9, // hop onto the bank when swimming against it
   grounded: false,
   lastJumpTime: 0,
 };
@@ -403,6 +411,21 @@ function checkCollision(x, y, isFalling = false, isCrouching = false) {
   return false;
 }
 
+// True if any part of the player's body, between these two heights, touches water
+function isTouchingWater(topY, bottomY) {
+  const startCol = Math.floor(player.x / BLOCK_SIZE);
+  const endCol = Math.floor((player.x + player.width) / BLOCK_SIZE);
+  const startRow = Math.floor(topY / BLOCK_SIZE);
+  const endRow = Math.floor(bottomY / BLOCK_SIZE);
+
+  for (let col = startCol; col <= endCol; col++) {
+    for (let row = startRow; row <= endRow; row++) {
+      if (world[col] && world[col][row] === BLOCKS.WATER) return true;
+    }
+  }
+  return false;
+}
+
 //--------------------------------------------
 // Water
 // Water falls straight down, or slides sideways toward the nearest drop.
@@ -456,15 +479,23 @@ function resize() {
 function update() {
   if (inventoryFullTimer > 0) inventoryFullTimer--;
 
+  const feetY = player.y + player.height;
+  const inWater = isTouchingWater(player.y, feetY);
+  const jumping = keys["Space"] || keys["KeyW"] || keys["ArrowUp"];
+  const crouching = keys["KeyS"] || keys["ArrowDown"];
+
   player.vx = 0;
   const sprinting = keys["ShiftLeft"] || keys["ShiftRight"];
-  const moveSpeed = sprinting ? player.sprintSpeed : player.speed;
+  let moveSpeed = sprinting ? player.sprintSpeed : player.speed;
+  if (inWater) moveSpeed *= player.waterSpeedFactor;
   if (keys["KeyA"] || keys["ArrowLeft"]) player.vx = -moveSpeed;
   if (keys["KeyD"] || keys["ArrowRight"]) player.vx = moveSpeed;
 
   player.x += player.vx;
 
+  let hitWall = false;
   if (checkCollision(player.x, player.y, false, false)) {
+    hitWall = true;
     if (player.vx > 0) {
       const rightCol = Math.floor((player.x + player.width) / BLOCK_SIZE);
       player.x = rightCol * BLOCK_SIZE - player.width - 0.01;
@@ -475,12 +506,23 @@ function update() {
     player.vx = 0;
   }
 
-  player.vy += player.vy < 0 ? player.gravity : player.fallGravity;
-  player.vy = Math.min(player.vy, player.maxFallSpeed);
+  if (inWater) {
+    // Drift toward a slow sinking, diving or swimming speed instead of falling
+    let targetSpeed = player.sinkSpeed;
+    if (jumping) targetSpeed = player.swimSpeed;
+    else if (crouching) targetSpeed = player.diveSpeed;
+    player.vy += (targetSpeed - player.vy) * player.waterDrag;
+
+    // Near the surface, swimming against a bank hops you onto it
+    const nearSurface = !isTouchingWater(player.y, feetY - BLOCK_SIZE);
+    if (jumping && hitWall && nearSurface) player.vy = player.climbOutForce;
+  } else {
+    player.vy += player.vy < 0 ? player.gravity : player.fallGravity;
+    player.vy = Math.min(player.vy, player.maxFallSpeed);
+  }
   player.y += player.vy;
   player.grounded = false;
 
-  const crouching = keys["KeyS"] || keys["ArrowDown"];
   const falling = player.vy > 0;
   if (checkCollision(player.x, player.y, falling, crouching)) {
     // Line up exactly with the block instead of stopping a few pixels away
@@ -495,7 +537,7 @@ function update() {
     player.vy = 0;
   }
 
-  if ((keys["Space"] || keys["KeyW"] || keys["ArrowUp"]) && player.grounded) {
+  if (jumping && player.grounded && !inWater) {
     const currentTime = Date.now();
     if (currentTime - player.lastJumpTime >= 450) {
       player.vy = player.jumpForce;
@@ -733,6 +775,30 @@ function render() {
     ctx.fillStyle = PLAYER_PIXELS[i];
     ctx.fillRect(player.x, player.y + i * pixelSize, player.width, pixelSize);
   }
+
+  // --- DRAW WATER OVER THE PLAYER ---
+  // See-through, so the part of the body under water looks submerged
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(player.x, player.y, player.width, player.height);
+  ctx.clip();
+  ctx.globalAlpha = 0.6;
+  ctx.fillStyle = COLORS[BLOCKS.WATER];
+  const bodyEndCol = Math.floor((player.x + player.width) / BLOCK_SIZE);
+  const bodyEndRow = Math.floor((player.y + player.height) / BLOCK_SIZE);
+  for (let col = Math.floor(player.x / BLOCK_SIZE); col <= bodyEndCol; col++) {
+    for (let row = Math.floor(player.y / BLOCK_SIZE); row <= bodyEndRow; row++) {
+      if (!world[col] || world[col][row] !== BLOCKS.WATER) continue;
+      const x = col * BLOCK_SIZE;
+      const y = row * BLOCK_SIZE;
+      if (!settings.lowLagMode && LOADED_IMAGES[BLOCKS.WATER]) {
+        ctx.drawImage(IMAGES[BLOCKS.WATER], x, y, BLOCK_SIZE, BLOCK_SIZE);
+      } else {
+        ctx.fillRect(x, y, BLOCK_SIZE, BLOCK_SIZE);
+      }
+    }
+  }
+  ctx.restore();
 
   // --- DRAW HOVER HIGHLIGHT BOX & CRACKS ---
   const mouseCol = Math.floor(mouse.worldX / BLOCK_SIZE);

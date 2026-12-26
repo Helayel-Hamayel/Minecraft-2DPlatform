@@ -42,6 +42,7 @@ Mine and build elements safely inside a precision-calculated interaction boundar
 | **Move Left / Right** | `A` / `D` or `Left` / `Right Arrow` | 
 | **Sprint** | Hold `Shift` |
 | **Jump** | `Spacebar` / `W` / `Up Arrow` | 
+| **Swim Up / Dive** (in water) | Hold `Jump` / `Crouch` |
 | **Crouch / Drop-Through** | `S` / `Down Arrow` |
 | **Mine Voxel Element** | `Left Click` | 
 | **Place Selected Item** | `Right Click` | 
