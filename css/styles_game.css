@@ -123,3 +123,102 @@ canvas { display: block;
     text-shadow: 1px 1px 0px #2c2c2c;
     pointer-events: none;
 }
+
+/* Inventory screen (E key) */
+#inventoryScreen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    justify-content: center;
+    align-items: center;
+    background: rgba(16, 16, 16, 0.7);
+    z-index: 10000;
+}
+
+#inventoryScreen.active {
+    display: flex;
+}
+
+/* Sizes are in Minecraft pixels, then everything is scaled up 3x */
+.inventory-window {
+    flex-shrink: 0;
+    width: 176px;
+    padding: 7px;
+    background: #c6c6c6;
+    /* light top-left edge, dark bottom-right edge, then a black outline with cut corners */
+    box-shadow:
+        inset 2px 2px 0 #ffffff,
+        inset -2px -2px 0 #555555,
+        0 -1px 0 #000000,
+        1px 0 0 #000000,
+        0 1px 0 #000000,
+        -1px 0 0 #000000;
+    transform: scale(3);
+    image-rendering: pixelated;
+}
+
+.player-preview {
+    width: 52px;
+    height: 72px;
+    margin: 1px auto 4px;
+    /* head, shirt and pants, same colors as PLAYER_PIXELS in game.js */
+    background:
+        linear-gradient(#eeb692 0 20px, #00afac 20px 40px, #463ba4 40px 60px)
+        center / 20px 60px no-repeat #000000;
+    box-shadow: inset 1px 1px 0 #373737, inset -1px -1px 0 #ffffff;
+}
+
+.inventory-title {
+    display: block;
+    margin: 0 0 3px 1px;
+    font-size: 8px;
+    line-height: 8px;
+    color: #404040;
+}
+
+.inventory-window .slots-container {
+    position: static;
+    padding: 0;
+    gap: 0;
+}
+
+.inventory-window .hotbar-row {
+    margin-top: 4px;
+}
+
+.inventory-window .slot {
+    width: 18px;
+    height: 18px;
+    background: #8b8b8b;
+    box-shadow: inset 1px 1px 0 #373737, inset -1px -1px 0 #ffffff;
+}
+
+/* White highlight over the hovered slot */
+.inventory-window .slot:hover::after {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    background: rgba(255, 255, 255, 0.5);
+    pointer-events: none;
+}
+
+/* Item name that follows the mouse */
+#itemTooltip {
+    display: none;
+    position: fixed;
+    padding: 8px 12px;
+    font-size: 24px;
+    line-height: 24px;
+    white-space: nowrap;
+    text-shadow: 3px 3px 0 #3f3f3f;
+    background: rgba(16, 0, 16, 0.94);
+    border: 3px solid #2a0a5e;
+    outline: 3px solid rgba(16, 0, 16, 0.94);
+    pointer-events: none;
+}
+
+@media (max-width: 560px), (max-height: 600px) {
+    .inventory-window {
+        transform: scale(2);
+    }
+}

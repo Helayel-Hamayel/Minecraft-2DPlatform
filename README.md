@@ -9,9 +9,9 @@ A lightweight, browser-based 2D recreation of Minecraft built from scratch using
 * **Procedural World Generation:** Generates a dynamic 2D sandbox world on the fly using smooth sine-wave math curves. It handles everything from surface terrain and a dedicated water basin to deep underground stone layers packed with random ore veins (Coal, Iron, and Diamonds), topped off with procedurally grown Oak trees.
 * **Smart Performance Rendering:** Keeps the game running butter-smooth by culling anything outside your active viewport so the engine doesn't waste resources rendering invisible blocks. If performance ever dips, hitting the `L` key instantly swaps out the heavy PNG textures for fast, flat-color hex boxes.
 * **Strict Mining Reach:** Keeps gameplay fair by enforcing a maximum reach limit. Using clean coordinate math, the game calculates the exact pixel distance between the player's center and the target block—if you're further than 4 blocks ($128\text{px}$) away, you can't touch it.
-* **Smart Hotbar & Tool Matching:** Features a fully functional 9-slot hotbar that keeps track of active items, stack sizes, and tools. To keep things realistic, the world enforces a matching tool rule: you'll need a Pickaxe for stone/ores, a Shovel for dirt, and an Axe for logs. Using the wrong tool won't break the block at all.
+* **Smart Hotbar & Tool Matching:** Features a fully functional 9-slot hotbar that keeps track of active items, stack sizes, and tools, plus a 27-slot backpack (`E`) that fills up once the hotbar is full. Stacks hold up to 64 items. To keep things realistic, the world enforces a matching tool rule: you'll need a Pickaxe for stone/ores, a Shovel for dirt, and an Axe for logs. Using the wrong tool won't break the block at all.
 * **Visual Block Breaking Progress:** Simulates realistic block damage when mining. Holding down Left Click progresses the block through three distinct physical cracking overlays ($>15\%$, $>45\%$, and $>75\%$). If you let go of the mouse early, the fatigue resets instantly.
-* **Platformer Physics & Drop-Through Mechanics:** Runs on precise gravity and collision loops ($V_x = 3$, Gravity = $0.3$, Jump Force = $-9$) to make jumping and moving feel solid. It also supports semi-solid platforms like Leaves and Wood, meaning you can walk right over them or hold the down-crouch key (`S`) to drop straight through.
+* **Platformer Physics & Drop-Through Mechanics:** Runs on precise gravity and collision loops ($V_x = 3$, Gravity = $0.6$ rising / $0.85$ falling, Jump Force = $-11.5$) to make jumping and moving feel solid. It also supports semi-solid platforms like Leaves and Wood, meaning you can walk right over them or hold the down-crouch key (`S`) to drop straight through.
 * **Interactive Audio Track Selector:** Includes a live-switching soundtrack manager loaded with classic tracks like `Sweden` and `Alpha`. Players can click through the custom soundboard UI to swap audio streams or mute the game instantly without breaking the gameplay loop.
 
 ---
@@ -40,10 +40,12 @@ Mine and build elements safely inside a precision-calculated interaction boundar
 | Action / Shortcut | Input Source |
 | :--- | :--- |
 | **Move Left / Right** | `A` / `D` or `Left` / `Right Arrow` | 
+| **Sprint** | Hold `Shift` |
 | **Jump** | `Spacebar` / `W` / `Up Arrow` | 
 | **Crouch / Drop-Through** | `S` / `Down Arrow` |
 | **Mine Voxel Element** | `Left Click` | 
 | **Place Selected Item** | `Right Click` | 
+| **Open / Close Inventory** | `E` | 
 | **Hotbar Selection** | Keys `1` through `9` | 
 | **Solid/Texture Toggle** | `L` Key | 
 | **Pause Game Menu** | `Escape` | 

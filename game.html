@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="css/styles_MC.css">
     <link rel="stylesheet" href="css/fonts.css">
     <script src="JS/common.js" defer></script>
+    <script src="JS/inventory.js" defer></script>
     <script src="JS/game.js" defer></script>
 </head>
     <body>
@@ -19,6 +20,18 @@
                 <section class="selector" id="selector"></section>
                 <section class="slots-container" id="slots-container"></section>
             </section>
+        </section>
+
+        <section id="inventoryScreen">
+            <section class="inventory-window">
+                <section class="player-preview"></section>
+                <span class="inventory-title">Inventory</span>
+                <section class="slots-container" data-first-slot="9"></section>
+                <section class="slots-container" data-first-slot="18"></section>
+                <section class="slots-container" data-first-slot="27"></section>
+                <section class="slots-container hotbar-row" data-first-slot="0"></section>
+            </section>
+            <span id="itemTooltip"></span>
         </section>
 
         <section id="gameMenu"> 

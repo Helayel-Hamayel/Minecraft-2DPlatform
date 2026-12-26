@@ -4,7 +4,7 @@ const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 let isPaused = false;
 let waterTickCounter = 0;
-let hotbarFullTimer = 0; // counts down while the "hotbar full" message shows
+let inventoryFullTimer = 0; // counts down while the "inventory full" message shows
 
 ctx.imageSmoothingEnabled = false;
 ctx.webkitImageSmoothingEnabled = false;
@@ -115,8 +115,11 @@ const player = {
   vx: 0,
   vy: 0,
   speed: 3,
-  gravity: 0.3,
-  jumpForce: -9,
+  sprintSpeed: 5.5, // while holding Shift
+  gravity: 0.6, // while going up
+  fallGravity: 0.85, // while coming down, stronger so it doesn't feel floaty
+  maxFallSpeed: 16, // stays at half a block per step so you can't fall through the floor
+  jumpForce: -11.5,
   grounded: false,
   lastJumpTime: 0,
 };
@@ -151,6 +154,7 @@ window.addEventListener("contextmenu", (e) => e.preventDefault());
 // 0 is for Left Mouse Button.
 // 2 is for Right Mouse Button.
 window.addEventListener("mousedown", (e) => {
+  if (isInventoryOpen) return;
   if (e.button === 0) mouse.isLeftClicked = true;
   if (e.button === 2) mouse.isRightClicked = true;
 });
@@ -310,7 +314,9 @@ function generateUndergroundOres(col, row) {
 //--------------------------------------------
 // Inputs
 // L : Toggle to swap between textures and flat colors
-// ESC: Pause the game
+// E  : Open or close the inventory
+// 1-9: Pick a hotbar slot
+// ESC: Pause the game, or close the inventory if it is open
 const keys = {};
 
 function setPaused(paused) {
@@ -319,8 +325,32 @@ function setPaused(paused) {
   if (menu) menu.classList.toggle("active", paused);
 }
 
+// The world keeps running behind the inventory, but the player stops reacting
+function toggleInventory(open) {
+  setInventoryOpen(open);
+  for (const code in keys) keys[code] = false;
+  mouse.isLeftClicked = false;
+  mouse.isRightClicked = false;
+  mouse.breakProgress = 0;
+}
+
 window.addEventListener("keydown", (e) => {
+  if (e.code === "KeyE" && !e.repeat && !isPaused) {
+    toggleInventory(!isInventoryOpen);
+    return;
+  }
+
+  if (isInventoryOpen) {
+    if (e.code === "Escape") toggleInventory(false);
+    return;
+  }
+
   keys[e.code] = true;
+
+  // Uses e.code because Shift + 1 gives "!" as e.key while sprinting
+  const digit = e.code.match(/^(?:Digit|Numpad)([1-9])$/);
+  if (digit) selectSlot(parseInt(digit[1]) - 1);
+
   if (e.code === "KeyL") settings.lowLagMode = !settings.lowLagMode;
 
   if (e.code === "Escape") {
@@ -422,11 +452,13 @@ function resize() {
 }
 
 function update() {
-  if (hotbarFullTimer > 0) hotbarFullTimer--;
+  if (inventoryFullTimer > 0) inventoryFullTimer--;
 
   player.vx = 0;
-  if (keys["KeyA"] || keys["ArrowLeft"]) player.vx = -player.speed;
-  if (keys["KeyD"] || keys["ArrowRight"]) player.vx = player.speed;
+  const sprinting = keys["ShiftLeft"] || keys["ShiftRight"];
+  const moveSpeed = sprinting ? player.sprintSpeed : player.speed;
+  if (keys["KeyA"] || keys["ArrowLeft"]) player.vx = -moveSpeed;
+  if (keys["KeyD"] || keys["ArrowRight"]) player.vx = moveSpeed;
 
   player.x += player.vx;
 
@@ -441,14 +473,23 @@ function update() {
     player.vx = 0;
   }
 
-  player.vy += player.gravity;
+  player.vy += player.vy < 0 ? player.gravity : player.fallGravity;
+  player.vy = Math.min(player.vy, player.maxFallSpeed);
   player.y += player.vy;
   player.grounded = false;
 
   const crouching = keys["KeyS"] || keys["ArrowDown"];
-  if (checkCollision(player.x, player.y, true, crouching)) {
-    player.y -= player.vy;
-    if (player.vy > 0) player.grounded = true;
+  const falling = player.vy > 0;
+  if (checkCollision(player.x, player.y, falling, crouching)) {
+    // Line up exactly with the block instead of stopping a few pixels away
+    if (falling) {
+      const floorRow = Math.floor((player.y + player.height) / BLOCK_SIZE);
+      player.y = floorRow * BLOCK_SIZE - player.height - 0.01;
+      player.grounded = true;
+    } else {
+      const ceilingRow = Math.floor(player.y / BLOCK_SIZE);
+      player.y = (ceilingRow + 1) * BLOCK_SIZE + 0.01;
+    }
     player.vy = 0;
   }
 
@@ -506,7 +547,7 @@ function update() {
 
     if (distance <= reachLimit) {
       const targetBlock = world[mouseCol][mouseRow];
-      const activeItem = hotbarState[activeSlotIndex];
+      const activeItem = getActiveItem();
 
       // --- LEFT CLICK: MINING & SIMPLE COLLECTION ---
       if (
@@ -578,7 +619,7 @@ function update() {
         } else if (!isDestroyedCompletely && !hasRoomFor(dropId)) {
           // Nowhere to put the drop, so keep the block instead of losing it
           mouse.breakProgress = 0;
-          hotbarFullTimer = 60;
+          inventoryFullTimer = 60;
         } else {
           if (mouse.targetCol !== mouseCol || mouse.targetRow !== mouseRow) {
             mouse.targetCol = mouseCol;
@@ -595,41 +636,22 @@ function update() {
               if (targetBlock === BLOCKS.GRASS)
                 correspondingBlockId = BLOCKS.DIRT;
 
-              let existingItem = hotbarState.find(
-                (item) => item && item.id === dropId,
-              );
-
-              if (existingItem) {
-                existingItem.count++;
-              } else {
-                let emptyIndex = hotbarState.findIndex((item) => item === null);
-                if (emptyIndex !== -1) {
-                  // let blockImgSrc = IMAGES[correspondingBlockId].src;
-                  let blockImgSrc =
-                    targetBlock === BLOCKS.STONE
-                      ? "assets/images/texture/block/cobblestone.png"
-                      : IMAGES[correspondingBlockId].src;
-                  hotbarState[emptyIndex] = new Item(
-                    dropId,
-                    dropName,
-                    blockImgSrc,
-                    correspondingBlockId,
-                    true,
-                  );
-                }
-              }
+              const blockImgSrc =
+                targetBlock === BLOCKS.STONE
+                  ? "assets/images/texture/block/cobblestone.png"
+                  : IMAGES[correspondingBlockId].src;
+              addItem(new Item(dropId, dropName, blockImgSrc, correspondingBlockId));
             }
 
             world[mouseCol][mouseRow] = BLOCKS.AIR;
             mouse.breakProgress = 0;
-            renderHotbar();
           }
         }
       }
 
       // --- RIGHT CLICK: SIMPLE ITEM PLACEMENT ---
       else if (mouse.isRightClicked && targetBlock === BLOCKS.AIR) {
-        if (activeItem && activeItem.blockId !== null && activeItem.count > 0) {
+        if (activeItem && activeItem.blockId !== null) {
           const overlapsPlayerX =
             mouseCol * BLOCK_SIZE < player.x + player.width &&
             (mouseCol + 1) * BLOCK_SIZE > player.x;
@@ -639,13 +661,7 @@ function update() {
 
           if (!(overlapsPlayerX && overlapsPlayerY)) {
             world[mouseCol][mouseRow] = activeItem.blockId;
-            activeItem.count--;
-
-            if (activeItem.count <= 0) {
-              hotbarState[activeSlotIndex] = null;
-            }
-
-            renderHotbar();
+            useActiveItem();
             mouse.isRightClicked = false;
           }
         }
@@ -789,11 +805,11 @@ function render() {
     27,
   );
 
-  if (hotbarFullTimer > 0) {
+  if (inventoryFullTimer > 0) {
     ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
-    ctx.fillRect(10, 42, 190, 26);
+    ctx.fillRect(10, 42, 215, 26);
     ctx.fillStyle = "#FF5555";
-    ctx.fillText("Hotbar full! Place something first", 18, 59);
+    ctx.fillText("Inventory full! Place something first", 18, 59);
   }
 }
 
@@ -850,85 +866,6 @@ spawnClouds();
 player.x = (WORLD_WIDTH / 2) * BLOCK_SIZE;
 player.y = 3 * BLOCK_SIZE;
 requestAnimationFrame(loop);
-
-//--------------------------------------------
-// Inventory and hotbar hud controller
-const SLOT_WIDTH = 20; 
-const START_OFFSET = -1;
-
-class Item {
-    constructor(id, name, iconUrl, blockId = null, isStackable = true) {
-        this.id = id;
-        this.name = name;
-        this.iconUrl = iconUrl;
-        this.blockId = blockId; 
-        this.count = isStackable ? 1 : 0; 
-    }
-}
-
-const hotbarState = Array(9).fill(null);
-let activeSlotIndex = 0;
-
-// True if the item can stack on an existing slot or there is an empty one
-function hasRoomFor(itemId) {
-    return hotbarState.some((item) => item === null || item.id === itemId);
-}
-
-function renderHotbar() {
-    const container = document.getElementById('slots-container');
-    if (!container) return; 
-    
-    container.innerHTML = ''; 
-
-    hotbarState.forEach((item, index) => {
-        const slotDiv = document.createElement('div');
-        slotDiv.classList.add('slot');
-        slotDiv.dataset.index = index;
-
-        if (item) {
-            const img = document.createElement('img');
-            img.src = item.iconUrl;
-            img.alt = item.name;
-            img.classList.add('item-icon');
-            slotDiv.appendChild(img);
-
-            if (item.count > 0) {
-                const countBadge = document.createElement('span');
-                countBadge.classList.add('item-count');
-                countBadge.innerText = item.count;
-                slotDiv.appendChild(countBadge);
-            }
-        }
-        container.appendChild(slotDiv);
-    });
-}
-
-function updateSelector(index) {
-    const selector = document.getElementById('selector');
-    if (!selector) return; 
-    
-    const newLeft = START_OFFSET + (index * SLOT_WIDTH);
-    selector.style.left = `${newLeft}px`;
-}
-
-//--------------------------------------------
-// give starting tools or blocks onDom Content Load
-document.addEventListener('DOMContentLoaded', () => {
-    // Setup initial tools
-    hotbarState[0] = new Item('pickaxe', 'Pickaxe', 'assets/images/texture/tools/diamond_pickaxe.png', null, false);
-    hotbarState[1] = new Item('shovel', 'Shovel', 'assets/images/texture/tools/diamond_shovel.png', null, false);
-    hotbarState[2] = new Item('axe', 'Axe', 'assets/images/texture/tools/diamond_axe.png', null, false);
-
-    renderHotbar();
-    updateSelector(activeSlotIndex);
-
-    window.addEventListener('keydown', (event) => {
-        if (event.key >= '1' && event.key <= '9') {
-            activeSlotIndex = parseInt(event.key) - 1;
-            updateSelector(activeSlotIndex);
-        }
-    });
-});
 
 //--------------------------------------------
 //--------------------------------------------
