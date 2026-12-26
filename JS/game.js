@@ -951,39 +951,46 @@ requestAnimationFrame(loop);
 
 //--------------------------------------------
 //--------------------------------------------
-// change songs 
+// Songs. The game starts with the first one, and the pause menu button switches between them
 let indexSong = 0; // tracking current song playing
-const songs = ["[Muted]", "Sweden", "Alpha"]; 
-const songsPaths = ["", "assets/audio/Minecraft Music - Sweden.mp3", "assets/audio/Minecraft Music - Alpha.mp3"];
+const songs = ["Sweden", "Alpha", "[Muted]"];
+const songsPaths = ["assets/audio/Minecraft Music - Sweden.mp3", "assets/audio/Minecraft Music - Alpha.mp3", null];
 const songPlayer = document.getElementById("game-music");
 const songButton = document.getElementById("songButton");
 
-function updateSongLabel() {
-    songButton.innerHTML = `<span>Song Playing: ${songs[indexSong]}</span>`;
+function playCurrentSong() {
+    if (songButton) songButton.innerHTML = `<span>Song Playing: ${songs[indexSong]}</span>`;
+
+    if (songsPaths[indexSong]) {
+        songPlayer.src = songsPaths[indexSong];
+        playAudio(songPlayer);
+    } else {
+        songPlayer.pause();
+    }
 }
 
-function initSongButton() {
-    if (!songButton || !songPlayer) return;
+function initMusic() {
+    if (!songPlayer) return;
 
-    // Set initial button text to match muted state on load
-    updateSongLabel();
+    songPlayer.volume = 0.6; // same as the main menu
+    playCurrentSong();
 
-    songButton.addEventListener("click", (e) => {
+    // Browsers can block music until the player clicks or presses a key,
+    // so start it then if it isn't playing yet
+    const startIfBlocked = () => {
+        if (songsPaths[indexSong] && songPlayer.paused) playAudio(songPlayer);
+    };
+    window.addEventListener("pointerdown", startIfBlocked, { once: true });
+    window.addEventListener("keydown", startIfBlocked, { once: true });
+
+    onClick(songButton, (e) => {
         e.preventDefault();
         indexSong = (indexSong + 1) % songs.length;
-        updateSongLabel();
-
-        if (indexSong === 0) {
-            songPlayer.pause();
-            songPlayer.currentTime = 0;
-        } else {
-            songPlayer.src = songsPaths[indexSong];
-            playAudio(songPlayer);
-        }
+        playCurrentSong();
     });
 }
 
-initSongButton();
+initMusic();
 
 //--------------------------------------------
 // Pause menu buttons. playSfx, delayAndPlay and onClick are in common.js
