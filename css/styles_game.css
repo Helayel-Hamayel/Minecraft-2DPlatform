@@ -202,6 +202,15 @@ canvas { display: block;
     pointer-events: none;
 }
 
+/* Stack attached to the mouse */
+#heldItem {
+    position: fixed;
+    width: 16px;
+    height: 16px;
+    transform: translate(-50%, -50%) scale(3);
+    pointer-events: none;
+}
+
 /* Item name that follows the mouse */
 #itemTooltip {
     display: none;
@@ -220,5 +229,9 @@ canvas { display: block;
 @media (max-width: 560px), (max-height: 600px) {
     .inventory-window {
         transform: scale(2);
+    }
+
+    #heldItem {
+        transform: translate(-50%, -50%) scale(2);
     }
 }

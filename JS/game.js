@@ -340,16 +340,18 @@ window.addEventListener("keydown", (e) => {
     return;
   }
 
+  // Uses e.code because Shift + 1 gives "!" as e.key while sprinting
+  const digit = e.code.match(/^(?:Digit|Numpad)([1-9])$/);
+  const hotbarIndex = digit ? parseInt(digit[1]) - 1 : -1;
+
   if (isInventoryOpen) {
     if (e.code === "Escape") toggleInventory(false);
+    if (hotbarIndex !== -1 && !e.repeat) swapHoveredWithHotbar(hotbarIndex);
     return;
   }
 
   keys[e.code] = true;
-
-  // Uses e.code because Shift + 1 gives "!" as e.key while sprinting
-  const digit = e.code.match(/^(?:Digit|Numpad)([1-9])$/);
-  if (digit) selectSlot(parseInt(digit[1]) - 1);
+  if (hotbarIndex !== -1) selectSlot(hotbarIndex);
 
   if (e.code === "KeyL") settings.lowLagMode = !settings.lowLagMode;
 

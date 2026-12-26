@@ -46,6 +46,8 @@ Mine and build elements safely inside a precision-calculated interaction boundar
 | **Mine Voxel Element** | `Left Click` | 
 | **Place Selected Item** | `Right Click` | 
 | **Open / Close Inventory** | `E` | 
+| **Move Items** (inventory open) | `Left Click` or drag to move a stack, `Right Click` to take half or place one | 
+| **Quick Move** (inventory open) | `Shift` + `Click`, or `1` to `9` over a slot | 
 | **Hotbar Selection** | Keys `1` through `9` | 
 | **Solid/Texture Toggle** | `L` Key | 
 | **Pause Game Menu** | `Escape` | 

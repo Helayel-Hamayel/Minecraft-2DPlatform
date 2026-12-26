@@ -16,6 +16,18 @@ class Item {
     this.isStackable = isStackable;
     this.count = 1;
   }
+
+  canStackWith(other) {
+    return this.isStackable && other.isStackable && this.id === other.id;
+  }
+
+  // Take some off this stack and return them as a new stack
+  split(amount) {
+    const part = new Item(this.id, this.name, this.iconUrl, this.blockId, this.isStackable);
+    part.count = amount;
+    this.count -= amount;
+    return part;
+  }
 }
 
 // One list for everything: slots 0-8 are the hotbar, 9-35 are the backpack
@@ -69,28 +81,28 @@ function useActiveItem() {
 
 //--------------------------------------------
 // Drawing the slots
-function createSlot(index) {
-  const item = inventory[index];
-  const slotDiv = document.createElement("div");
-  slotDiv.classList.add("slot");
-  slotDiv.dataset.index = index;
-  if (!item) return slotDiv;
-
-  slotDiv.dataset.name = item.name; // shown in the inventory tooltip
-
+// Put an item's picture and count inside an element
+function drawItem(element, item) {
   const img = document.createElement("img");
   img.src = item.iconUrl;
   img.alt = item.name;
   img.draggable = false;
   img.classList.add("item-icon");
-  slotDiv.appendChild(img);
+  element.appendChild(img);
 
   if (item.count > 1) {
     const countBadge = document.createElement("span");
     countBadge.classList.add("item-count");
     countBadge.innerText = item.count;
-    slotDiv.appendChild(countBadge);
+    element.appendChild(countBadge);
   }
+}
+
+function createSlot(index) {
+  const slotDiv = document.createElement("div");
+  slotDiv.classList.add("slot");
+  slotDiv.dataset.index = index;
+  if (inventory[index]) drawItem(slotDiv, inventory[index]);
   return slotDiv;
 }
 
@@ -118,30 +130,178 @@ function selectSlot(index) {
   if (selector) selector.style.left = `${START_OFFSET + index * SLOT_WIDTH}px`;
 }
 
-function setInventoryOpen(open) {
-  isInventoryOpen = open;
-  const screen = document.getElementById("inventoryScreen");
-  if (screen) screen.classList.toggle("active", open);
-  updateTooltip(null);
-  renderSlots();
-}
-
-// Show the name of the item under the mouse, or hide it if there is none
-const itemTooltip = document.getElementById("itemTooltip");
-
-function updateTooltip(event) {
-  if (!itemTooltip) return;
-  const slot = event && event.target.closest(".slot[data-name]");
-  itemTooltip.style.display = slot ? "block" : "none";
-  if (!slot) return;
-
-  itemTooltip.innerText = slot.dataset.name;
-  itemTooltip.style.left = `${event.clientX + 20}px`;
-  itemTooltip.style.top = `${event.clientY - 40}px`;
-}
-
+//--------------------------------------------
+// Moving items around in the inventory screen
+// Left click       : pick up, place, merge or swap a stack (dragging works too)
+// Right click      : pick up half, or place one
+// Shift + click    : send a stack between the hotbar and the backpack
+// 1-9 over a slot  : swap it with that hotbar slot
 const inventoryScreen = document.getElementById("inventoryScreen");
-if (inventoryScreen) inventoryScreen.addEventListener("mousemove", updateTooltip);
+const itemTooltip = document.getElementById("itemTooltip");
+const heldItemElement = document.getElementById("heldItem");
+
+let heldItem = null; // the stack attached to the mouse
+let pickedUpFrom = -1; // slot the current mouse press picked up from, used for dragging
+const cursor = { x: 0, y: 0 };
+
+// Inventory index of the slot under the mouse, or -1
+function getHoveredSlot() {
+  const element = document.elementFromPoint(cursor.x, cursor.y);
+  const slot = element && element.closest("#inventoryScreen .slot");
+  return slot ? Number(slot.dataset.index) : -1;
+}
+
+// Move as much as fits from one stack to another. Returns true if nothing is left.
+function mergeStacks(from, into) {
+  const moved = Math.min(from.count, MAX_STACK - into.count);
+  into.count += moved;
+  from.count -= moved;
+  return from.count === 0;
+}
+
+// Put a whole stack into the given slots: matching stacks first, then an empty slot.
+// Returns whatever didn't fit, or null.
+function storeStack(stack, firstIndex, lastIndex) {
+  for (let i = firstIndex; i <= lastIndex; i++) {
+    if (inventory[i] && inventory[i].canStackWith(stack) && mergeStacks(stack, inventory[i])) {
+      return null;
+    }
+  }
+  for (let i = firstIndex; i <= lastIndex; i++) {
+    if (!inventory[i]) {
+      inventory[i] = stack;
+      return null;
+    }
+  }
+  return stack;
+}
+
+function leftClickSlot(index) {
+  const item = inventory[index];
+
+  if (heldItem && item && heldItem.canStackWith(item)) {
+    if (mergeStacks(heldItem, item)) heldItem = null;
+  } else {
+    // Covers picking up, placing and swapping
+    inventory[index] = heldItem;
+    heldItem = item;
+  }
+}
+
+function rightClickSlot(index) {
+  const item = inventory[index];
+
+  if (!heldItem) {
+    if (!item) return;
+    if (item.count === 1) leftClickSlot(index);
+    else heldItem = item.split(Math.ceil(item.count / 2));
+    return;
+  }
+
+  const canPlaceOne = !item || (item.canStackWith(heldItem) && item.count < MAX_STACK);
+  if (!canPlaceOne) return;
+
+  if (item) {
+    item.count++;
+    heldItem.count--;
+  } else {
+    inventory[index] = heldItem.split(1);
+  }
+  if (heldItem.count === 0) heldItem = null;
+}
+
+function quickMoveSlot(index) {
+  const item = inventory[index];
+  if (!item) return;
+
+  inventory[index] = null;
+  const isHotbar = index < HOTBAR_SIZE;
+  inventory[index] = isHotbar
+    ? storeStack(item, HOTBAR_SIZE, inventory.length - 1)
+    : storeStack(item, 0, HOTBAR_SIZE - 1);
+}
+
+function swapHoveredWithHotbar(hotbarIndex) {
+  const index = getHoveredSlot();
+  if (index === -1 || heldItem) return;
+
+  [inventory[index], inventory[hotbarIndex]] = [inventory[hotbarIndex], inventory[index]];
+  updateInventoryScreen();
+}
+
+// Redraw the slots, the held item and the tooltip
+function updateInventoryScreen() {
+  renderSlots();
+  updateCursor();
+}
+
+function updateCursor() {
+  if (heldItemElement) {
+    heldItemElement.replaceChildren();
+    if (heldItem) drawItem(heldItemElement, heldItem);
+    heldItemElement.style.left = `${cursor.x}px`;
+    heldItemElement.style.top = `${cursor.y}px`;
+  }
+
+  if (itemTooltip) {
+    const item = isInventoryOpen && !heldItem ? inventory[getHoveredSlot()] : null;
+    itemTooltip.style.display = item ? "block" : "none";
+    if (item) itemTooltip.innerText = item.name;
+    itemTooltip.style.left = `${cursor.x + 20}px`;
+    itemTooltip.style.top = `${cursor.y - 40}px`;
+  }
+}
+
+function initInventoryScreen() {
+  if (!inventoryScreen) return;
+
+  window.addEventListener("mousemove", (event) => {
+    cursor.x = event.clientX;
+    cursor.y = event.clientY;
+    if (isInventoryOpen) updateCursor();
+  });
+
+  inventoryScreen.addEventListener("mousedown", (event) => {
+    event.preventDefault();
+    const index = getHoveredSlot();
+    if (index === -1 || (event.button !== 0 && event.button !== 2)) return;
+
+    const wasHolding = heldItem !== null;
+    if (event.shiftKey && !wasHolding) quickMoveSlot(index);
+    else if (event.button === 0) leftClickSlot(index);
+    else rightClickSlot(index);
+
+    pickedUpFrom = !wasHolding && heldItem ? index : -1;
+    updateInventoryScreen();
+  });
+
+  // Dragging: letting go over a different slot than the one picked up from
+  window.addEventListener("mouseup", () => {
+    const index = getHoveredSlot();
+    if (heldItem && pickedUpFrom !== -1 && index !== -1 && index !== pickedUpFrom) {
+      leftClickSlot(index);
+      updateInventoryScreen();
+    }
+    pickedUpFrom = -1;
+  });
+}
+
+function setInventoryOpen(open) {
+  // Put the held item back before closing. If it doesn't fit, stay open so it isn't lost
+  if (!open && heldItem) {
+    heldItem = storeStack(heldItem, 0, inventory.length - 1);
+    if (heldItem) {
+      updateInventoryScreen();
+      return;
+    }
+  }
+
+  isInventoryOpen = open;
+  if (inventoryScreen) inventoryScreen.classList.toggle("active", open);
+  updateInventoryScreen();
+}
+
+initInventoryScreen();
 
 //--------------------------------------------
 // Starting tools
