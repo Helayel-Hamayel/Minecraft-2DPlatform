@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="css/fonts.css">
     <script src="JS/common.js" defer></script>
     <script src="JS/inventory.js" defer></script>
+    <script src="JS/crafting.js" defer></script>
     <script src="JS/drops.js" defer></script>
     <script src="JS/game.js" defer></script>
 </head>
@@ -25,7 +26,17 @@
 
         <section id="inventoryScreen">
             <section class="inventory-window">
-                <section class="player-preview"></section>
+                <section class="inventory-top">
+                    <section class="player-preview"></section>
+                    <section class="crafting-area">
+                        <span class="inventory-title">Crafting</span>
+                        <section class="crafting-row">
+                            <section id="craftingGrid"></section>
+                            <section class="crafting-arrow"></section>
+                            <section class="slot" id="craftingResult"></section>
+                        </section>
+                    </section>
+                </section>
                 <span class="inventory-title">Inventory</span>
                 <section class="slots-container" data-first-slot="9"></section>
                 <section class="slots-container" data-first-slot="18"></section>

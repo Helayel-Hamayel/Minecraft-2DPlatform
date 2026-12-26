@@ -174,10 +174,50 @@ body:has(#inventoryScreen.active, #gameMenu.active) .hud-container {
     image-rendering: pixelated;
 }
 
+/* Player on the left and crafting on the right. At a crafting table the grid takes the whole space */
+.inventory-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 72px;
+    margin: 1px 6px 4px 12px;
+}
+
+.inventory-window.table .inventory-top {
+    justify-content: center;
+    margin: 1px 0 4px;
+}
+
+.inventory-window.table .player-preview {
+    display: none;
+}
+
+.crafting-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.inventory-window.table .crafting-row {
+    gap: 12px;
+}
+
+#craftingGrid {
+    display: grid;
+    grid-template-columns: repeat(var(--size, 2), 18px);
+}
+
+.crafting-arrow {
+    width: 16px;
+    height: 13px;
+    background: #8b8b8b;
+    clip-path: polygon(0 38%, 55% 38%, 55% 0, 100% 50%, 55% 100%, 55% 62%, 0 62%);
+}
+
 .player-preview {
     width: 52px;
     height: 72px;
-    margin: 1px auto 4px;
+    flex-shrink: 0;
     /* head, shirt and pants, same colors as PLAYER_PIXELS in game.js */
     background:
         linear-gradient(#eeb692 0 20px, #00afac 20px 40px, #463ba4 40px 60px)

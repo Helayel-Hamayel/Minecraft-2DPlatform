@@ -44,6 +44,8 @@ const BLOCKS = {
   SAND: 12, // New block
   SNOW: 13, // New block
   ICE: 14, // New block
+  PLANKS: 15,
+  CRAFTING_TABLE: 16,
 };
 
 const COLORS = {
@@ -62,6 +64,8 @@ const COLORS = {
   [BLOCKS.SAND]: "#e2c690",
   [BLOCKS.SNOW]: "#f0f8ff",
   [BLOCKS.ICE]: "#a5f2f3",
+  [BLOCKS.PLANKS]: "#b8945f",
+  [BLOCKS.CRAFTING_TABLE]: "#8a5a33",
 };
 
 const IMAGES = {
@@ -79,6 +83,8 @@ const IMAGES = {
   [BLOCKS.SAND]: new Image(),
   [BLOCKS.SNOW]: new Image(),
   [BLOCKS.ICE]: new Image(),
+  [BLOCKS.PLANKS]: new Image(),
+  [BLOCKS.CRAFTING_TABLE]: new Image(),
 };
 
 // Set paths for every single block type
@@ -96,6 +102,8 @@ IMAGES[BLOCKS.WATER].src = "assets/images/blocks/water.png";
 IMAGES[BLOCKS.SAND].src = "assets/images/blocks/sand.png";
 IMAGES[BLOCKS.SNOW].src = "assets/images/blocks/snow.png";
 IMAGES[BLOCKS.ICE].src = "assets/images/blocks/ice.png";
+IMAGES[BLOCKS.PLANKS].src = "assets/images/blocks/oak_planks.png";
+IMAGES[BLOCKS.CRAFTING_TABLE].src = "assets/images/blocks/crafting_table_front.png";
 
 const LOADED_IMAGES = {};
 Object.keys(IMAGES).forEach((key) => {
@@ -334,7 +342,9 @@ function setPaused(paused) {
 }
 
 // The world keeps running behind the inventory, but the player stops reacting
-function toggleInventory(open) {
+// craftingSize is 2 for the player's own grid and 3 at a crafting table
+function toggleInventory(open, craftingSize = 2) {
+  if (open) openCrafting(craftingSize);
   setInventoryOpen(open);
   for (const code in keys) keys[code] = false;
   mouse.isLeftClicked = false;
@@ -651,6 +661,14 @@ function update() {
           dropId = "wood";
           dropName = "Oak Log";
           requiredTool = "axe";
+        } else if (targetBlock === BLOCKS.PLANKS) {
+          dropId = "planks";
+          dropName = "Oak Planks";
+          requiredTool = "axe";
+        } else if (targetBlock === BLOCKS.CRAFTING_TABLE) {
+          dropId = "crafting_table";
+          dropName = "Crafting Table";
+          requiredTool = "axe";
         } else if (targetBlock === BLOCKS.LEAVES) {
           dropId = "leaves";
           dropName = "Leaves";
@@ -691,6 +709,11 @@ function update() {
             mouse.breakProgress = 0;
           }
         }
+      }
+
+      // --- RIGHT CLICK: OPEN A CRAFTING TABLE ---
+      else if (mouse.isRightClicked && targetBlock === BLOCKS.CRAFTING_TABLE) {
+        toggleInventory(true, 3);
       }
 
       // --- RIGHT CLICK: SIMPLE ITEM PLACEMENT ---

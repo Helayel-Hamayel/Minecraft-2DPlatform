@@ -2,6 +2,8 @@
 
 const HOTBAR_SIZE = 9;
 const BACKPACK_SIZE = 27;
+const CRAFT_FIRST = HOTBAR_SIZE + BACKPACK_SIZE; // first slot of the crafting grid
+const CRAFT_SLOTS = 9;
 const MAX_STACK = 64;
 
 const SLOT_WIDTH = 20;
@@ -30,8 +32,9 @@ class Item {
   }
 }
 
-// One list for everything: slots 0-8 are the hotbar, 9-35 are the backpack
-const inventory = Array(HOTBAR_SIZE + BACKPACK_SIZE).fill(null);
+// One list for everything: slots 0-8 are the hotbar, 9-35 are the backpack,
+// and 36-44 are the crafting grid (see crafting.js)
+const inventory = Array(CRAFT_FIRST + CRAFT_SLOTS).fill(null);
 let activeSlotIndex = 0;
 let isInventoryOpen = false;
 
@@ -41,15 +44,26 @@ function getActiveItem() {
   return inventory[activeSlotIndex];
 }
 
+// True if at least one of this item fits
 function hasRoomFor(newItem) {
-  return inventory.some(
-    (item) => !item || (item.canStackWith(newItem) && item.count < MAX_STACK),
-  );
+  return inventory
+    .slice(0, CRAFT_FIRST)
+    .some((item) => !item || (item.canStackWith(newItem) && item.count < MAX_STACK));
+}
+
+// True if the whole stack fits
+function canFitStack(stack) {
+  let space = 0;
+  for (const item of inventory.slice(0, CRAFT_FIRST)) {
+    if (!item) return true;
+    if (item.canStackWith(stack)) space += MAX_STACK - item.count;
+  }
+  return space >= stack.count;
 }
 
 // Put a stack anywhere in the inventory. Returns whatever didn't fit, or null.
 function addItem(stack) {
-  const leftover = storeStack(stack, 0, inventory.length - 1);
+  const leftover = storeStack(stack, 0, CRAFT_FIRST - 1);
   renderSlots();
   return leftover;
 }
@@ -117,6 +131,7 @@ function renderSlots() {
   document.querySelectorAll("#inventoryScreen .slots-container").forEach((row) => {
     renderRow(row, Number(row.dataset.firstSlot));
   });
+  renderCrafting();
 }
 
 function selectSlot(index) {
@@ -131,6 +146,7 @@ function selectSlot(index) {
 // Right click      : pick up half, or place one
 // Shift + click    : send a stack between the hotbar and the backpack
 // 1-9 over a slot  : swap it with that hotbar slot
+// Click the result : craft once, or as many as possible with shift
 // Click outside    : throw the held stack, or just one with right click
 const inventoryScreen = document.getElementById("inventoryScreen");
 const itemTooltip = document.getElementById("itemTooltip");
@@ -143,8 +159,18 @@ const cursor = { x: 0, y: 0 };
 // Inventory index of the slot under the mouse, or -1
 function getHoveredSlot() {
   const element = document.elementFromPoint(cursor.x, cursor.y);
-  const slot = element && element.closest("#inventoryScreen .slot");
+  const slot = element && element.closest("#inventoryScreen .slot[data-index]");
   return slot ? Number(slot.dataset.index) : -1;
+}
+
+// Item under the mouse, including the crafting result
+function getHoveredItem() {
+  const element = document.elementFromPoint(cursor.x, cursor.y);
+  if (element && element.closest("#craftingResult")) {
+    const recipe = findRecipe();
+    return recipe && createCraftedItem(recipe.result, recipe.count);
+  }
+  return inventory[getHoveredSlot()];
 }
 
 // Move as much as fits from one stack to another. Returns true if nothing is left.
@@ -211,10 +237,9 @@ function quickMoveSlot(index) {
   if (!item) return;
 
   inventory[index] = null;
-  const isHotbar = index < HOTBAR_SIZE;
-  inventory[index] = isHotbar
-    ? storeStack(item, HOTBAR_SIZE, inventory.length - 1)
-    : storeStack(item, 0, HOTBAR_SIZE - 1);
+  if (index < HOTBAR_SIZE) inventory[index] = storeStack(item, HOTBAR_SIZE, CRAFT_FIRST - 1);
+  else if (index < CRAFT_FIRST) inventory[index] = storeStack(item, 0, HOTBAR_SIZE - 1);
+  else inventory[index] = storeStack(item, 0, CRAFT_FIRST - 1); // out of the crafting grid
 }
 
 function throwHeldItem(amount) {
@@ -246,7 +271,7 @@ function updateCursor() {
   }
 
   if (itemTooltip) {
-    const item = isInventoryOpen && !heldItem ? inventory[getHoveredSlot()] : null;
+    const item = isInventoryOpen && !heldItem ? getHoveredItem() : null;
     itemTooltip.style.display = item ? "block" : "none";
     if (item) itemTooltip.innerText = item.name;
     // Keep it on screen when the mouse is near the right edge
@@ -271,6 +296,13 @@ function initInventoryScreen() {
 
     if (!event.target.closest(".inventory-window")) {
       if (heldItem) throwHeldItem(event.button === 0 ? heldItem.count : 1);
+      return;
+    }
+
+    if (event.target.closest("#craftingResult")) {
+      if (event.shiftKey && !heldItem) craftAll();
+      else craftOnce();
+      updateInventoryScreen();
       return;
     }
 
@@ -304,6 +336,7 @@ function setInventoryOpen(open) {
     if (leftover) throwItem(leftover);
     heldItem = null;
   }
+  if (!open) emptyCraftingGrid();
 
   isInventoryOpen = open;
   if (inventoryScreen) inventoryScreen.classList.toggle("active", open);

@@ -11,6 +11,7 @@ A lightweight, browser-based 2D recreation of Minecraft built from scratch using
 * **Strict Mining Reach:** Keeps gameplay fair by enforcing a maximum reach limit. Using clean coordinate math, the game calculates the exact pixel distance between the player's center and the target block—if you're further than 4 blocks ($128\text{px}$) away, you can't touch it.
 * **Smart Hotbar & Tool Matching:** Features a fully functional 9-slot hotbar that keeps track of active items, stack sizes, and tools, plus a 27-slot backpack (`E`) that fills up once the hotbar is full. Stacks hold up to 64 items. To keep things realistic, the world enforces a matching tool rule: you'll need a Pickaxe for stone/ores, a Shovel for dirt, and an Axe for logs. Using the wrong tool won't break the block at all.
 * **Item Drops:** Mined blocks pop out as items that fall, float in water, and fly to you when you get close. Matching items on the ground merge into one stack, and anything left behind disappears after 5 minutes.
+* **Crafting:** Combine items in a 2x2 grid in the inventory, or place a crafting table for a 3x3 grid. Recipes work anywhere in the grid.
 * **Visual Block Breaking Progress:** Simulates realistic block damage when mining. Holding down Left Click progresses the block through three distinct physical cracking overlays ($>15\%$, $>45\%$, and $>75\%$). If you let go of the mouse early, the fatigue resets instantly.
 * **Platformer Physics & Drop-Through Mechanics:** Runs on precise gravity and collision loops ($V_x = 3$, Gravity = $0.6$ rising / $0.85$ falling, Jump Force = $-11.5$) to make jumping and moving feel solid. It also supports semi-solid platforms like Leaves and Wood, meaning you can walk right over them or hold the down-crouch key (`S`) to drop straight through.
 * **Interactive Audio Track Selector:** Includes a live-switching soundtrack manager loaded with classic tracks like `Sweden` and `Alpha`. Players can click through the custom soundboard UI to swap audio streams or mute the game instantly without breaking the gameplay loop.
@@ -52,6 +53,8 @@ Mine and build elements safely inside a precision-calculated interaction boundar
 | **Open / Close Inventory** | `E` | 
 | **Move Items** (inventory open) | `Left Click` or drag to move a stack, `Right Click` to take half or place one | 
 | **Quick Move** (inventory open) | `Shift` + `Click`, or `1` to `9` over a slot | 
+| **Craft** (inventory open) | `Click` the result, `Shift` + `Click` to craft as many as possible | 
+| **Use Crafting Table** | `Right Click` on it | 
 | **Hotbar Selection** | Keys `1` through `9` | 
 | **Solid/Texture Toggle** | `L` Key | 
 | **Pause Game Menu** | `Escape` | 
