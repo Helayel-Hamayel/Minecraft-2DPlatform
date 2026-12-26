@@ -47,19 +47,21 @@ function mineBlock({ col, row, type }) {
   mouse.breakProgress = 0;
 }
 
-function placeBlock({ col, row }) {
-  const item = getActiveItem();
-  if (!item || item.blockId === null) return;
-
-  // Not inside the player
-  const overlapsPlayer =
+// Blocks can't be placed inside the player
+function overlapsPlayer({ col, row }) {
+  return (
     col * BLOCK_SIZE < player.x + player.width &&
     (col + 1) * BLOCK_SIZE > player.x &&
     row * BLOCK_SIZE < player.y + player.height &&
-    (row + 1) * BLOCK_SIZE > player.y;
-  if (overlapsPlayer) return;
+    (row + 1) * BLOCK_SIZE > player.y
+  );
+}
 
-  world[col][row] = item.blockId;
+function placeBlock(target) {
+  const item = getActiveItem();
+  if (!item || item.blockId === null || overlapsPlayer(target)) return;
+
+  world[target.col][target.row] = item.blockId;
   useActiveItem();
   mouse.isRightClicked = false; // one block per click
 }

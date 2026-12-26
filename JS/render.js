@@ -133,7 +133,7 @@ function drawWaterOverPlayer() {
 }
 
 //--------------------------------------------
-// Outline and cracks on the block under the mouse
+// Marker on the block under the mouse
 function drawCracks(x, y) {
   ctx.strokeStyle = "rgba(0, 0, 0, 0.75)";
   ctx.lineWidth = 1.5;
@@ -160,17 +160,41 @@ function drawCracks(x, y) {
   ctx.stroke();
 }
 
+function drawOutline(x, y, color) {
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = color;
+  ctx.strokeRect(x, y, BLOCK_SIZE, BLOCK_SIZE);
+}
+
+// See-through preview of the block you are holding, red where it can't go
+function drawPlacePreview(target, x, y) {
+  const item = getActiveItem();
+  if (!item || item.blockId === null) return;
+
+  if (overlapsPlayer(target)) {
+    drawOutline(x, y, "rgba(255, 70, 70, 0.9)");
+    return;
+  }
+
+  ctx.save();
+  ctx.globalAlpha = 0.5;
+  drawBlock(getBlockType(item.blockId), target.col, target.row);
+  ctx.restore();
+  drawOutline(x, y, "rgba(255, 255, 255, 0.8)");
+}
+
 function drawTargetBlock() {
   const target = getMouseBlock();
-  if (!target || !target.inReach || target.id === BLOCKS.AIR) return;
+  if (!target || !target.inReach) return;
 
   const x = target.col * BLOCK_SIZE;
   const y = target.row * BLOCK_SIZE;
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
-  ctx.strokeRect(x, y, BLOCK_SIZE, BLOCK_SIZE);
-
-  if (mouse.breakProgress > 0) drawCracks(x, y);
+  if (target.id === BLOCKS.AIR) {
+    drawPlacePreview(target, x, y);
+  } else {
+    drawOutline(x, y, "rgba(255, 255, 255, 0.8)");
+    if (mouse.breakProgress > 0) drawCracks(x, y);
+  }
   ctx.lineWidth = 1;
 }
 
