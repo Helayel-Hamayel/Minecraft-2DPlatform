@@ -1,52 +1,34 @@
-// Setting up the SFX Values
-const sfxBtn = document.getElementById("buttonSFX");
-sfxBtn.volume = 0.4;
+// Biome selection page (levels.html). Shared helpers are in common.js
 
-//--------------------------------------------
-// delay switching to page enough time for the sfx to end
-document.querySelectorAll('.PageChange').forEach((item, index) => {
-    item.addEventListener('click', () => {
-        if (index === 0) {
-            delayAndPlay(0, "index.html");
-        } else if (index === 1) {
-            delayAndPlay(0, "game.html");
-        }
-    });
-});
-
-function delayAndPlay(sfxId, path) {
-    event.preventDefault();
-    playSfx(sfxId);
-
-    setTimeout(() => {
-        window.location.href = path;
-    }, 180);
+function initBackButton() {
+  onClick(document.getElementById("rtbToMain"), (event) => {
+    delayAndPlay(event, 0, "index.html");
+  });
 }
 
-document.querySelectorAll('.level-item').forEach(item => {
-    item.addEventListener('click', () => {
-        playSfx(0);
-    });
-});
-
-function playSfx(special) {
-  switch (special) {
-    case 0:
-      sfxBtn.currentTime = 0;  
-      sfxBtn.play();
-      break;
-
-    default:
-      break;
-  }
+function initBiomeSounds() {
+  document.querySelectorAll(".level-item").forEach((item) => {
+    onClick(item, () => playSfx(0));
+  });
 }
 
-// Pass the values of height and width to game.html
-document.getElementById("playTheGame").addEventListener("click", (e) => {
-    e.preventDefault();
+// Pass the biome, width and height to game.html
+function initPlayButton() {
+  onClick(document.getElementById("playTheGame"), (event) => {
+    const selectedLevel = document.querySelector('input[name="level_select"]:checked');
+    const width = document.getElementById("worldWidth");
+    const height = document.getElementById("worldHeight");
 
-    const selectedLevel = document.querySelector('input[name="level_select"]:checked').value;
-    const width = document.getElementById("worldWidth").value;
-    const height = document.getElementById("worldHeight").value;
-    window.location.href = `game.html?biome=${selectedLevel}&width=${width}&height=${height}`;
-});
+    // game.html falls back to its defaults for anything missing
+    const params = new URLSearchParams();
+    if (selectedLevel) params.set("biome", selectedLevel.value);
+    if (width) params.set("width", width.value);
+    if (height) params.set("height", height.value);
+
+    delayAndPlay(event, 0, `game.html?${params}`);
+  });
+}
+
+initBackButton();
+initBiomeSounds();
+initPlayButton();

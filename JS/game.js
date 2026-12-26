@@ -4,6 +4,7 @@ const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 let isPaused = false;
 let waterTickCounter = 0;
+let hotbarFullTimer = 0; // counts down while the "hotbar full" message shows
 
 ctx.imageSmoothingEnabled = false;
 ctx.webkitImageSmoothingEnabled = false;
@@ -199,7 +200,21 @@ function updateClouds() {
 // Procedural generated world (Randomized & Biome-Aware)
 const world = Array.from({ length: WORLD_WIDTH }, () => new Array(GRID_HEIGHT).fill(BLOCKS.AIR));
 
+// Surface height of a column. TERRAIN_OFFSET makes the hills change every time you load
+function getFloorRow(col) {
+    return Math.floor(12 + Math.sin((col + TERRAIN_OFFSET) * 0.1) * 3);
+}
+
+// The pool sits level with the lowest ground around it, so the water can't run off downhill
+function getPoolRow() {
+    let poolRow = 0;
+    for (let col = 14; col <= 21; col++) poolRow = Math.max(poolRow, getFloorRow(col));
+    return poolRow;
+}
+
 function generateWorld() {
+    const poolRow = getPoolRow();
+
     for (let col = 0; col < WORLD_WIDTH; col++) {
         if (col === 0 || col === WORLD_WIDTH - 1) {
             for (let row = 0; row < GRID_HEIGHT; row++) {
@@ -208,8 +223,8 @@ function generateWorld() {
             continue;
         }
 
-        // Incorporates the random landscape offset so hills change every time you load
-        const floorRow = Math.floor(12 + Math.sin((col + TERRAIN_OFFSET) * 0.1) * 3);
+        const isPool = col >= 15 && col <= 20;
+        const floorRow = isPool ? poolRow : getFloorRow(col);
         
         for (let row = 0; row < GRID_HEIGHT; row++) {
             if (row === GRID_HEIGHT - 1) {
@@ -233,7 +248,7 @@ function generateWorld() {
             }
 
             // --- GENERATE LIQUID POOLS / BASINS (Columns 15 to 20) ---
-            if (col >= 15 && col <= 20) {
+            if (isPool) {
                 if (row === floorRow) {
                     world[col][row] = liquidBlock; 
                 } else if (row === floorRow + 1) {
@@ -297,16 +312,20 @@ function generateUndergroundOres(col, row) {
 // L : Toggle to swap between textures and flat colors
 // ESC: Pause the game
 const keys = {};
+
+function setPaused(paused) {
+  isPaused = paused;
+  const menu = document.getElementById("gameMenu");
+  if (menu) menu.classList.toggle("active", paused);
+}
+
 window.addEventListener("keydown", (e) => {
   keys[e.code] = true;
   if (e.code === "KeyL") settings.lowLagMode = !settings.lowLagMode;
 
   if (e.code === "Escape") {
     playSfx(1);
-    isPaused = !isPaused;
-    const menu = document.getElementById("gameMenu");
-    if (isPaused) menu.classList.add("active");
-    else menu.classList.remove("active");
+    setPaused(!isPaused);
   }
 });
 
@@ -316,10 +335,9 @@ window.addEventListener("keyup", (e) => {
 });
 
 //When Esc is pressed, and user picks Return to game.
-document.getElementById("btgButton").addEventListener("click", (e) => {
+onClick(document.getElementById("btgButton"), (e) => {
   e.preventDefault();
-  isPaused = false;
-  document.getElementById("gameMenu").classList.remove("active");
+  setPaused(false);
 });
 
 //--------------------------------------------
@@ -355,27 +373,41 @@ function checkCollision(x, y, isFalling = false, isCrouching = false) {
 
 //--------------------------------------------
 // Water
+// Water falls straight down, or slides sideways toward the nearest drop.
+// It always moves and never copies itself, so the amount of water stays the same.
+const WATER_FLOW_RANGE = 7;
+
+// How many blocks away the nearest drop is in one direction (Infinity if there is none)
+function distanceToDrop(col, row, dir) {
+  for (let i = 1; i <= WATER_FLOW_RANGE; i++) {
+    const c = col + dir * i;
+    if (c < 1 || c > WORLD_WIDTH - 2 || world[c][row] !== BLOCKS.AIR) return Infinity;
+    if (world[c][row + 1] === BLOCKS.AIR) return i;
+  }
+  return Infinity;
+}
+
 function updateWater() {
   for (let row = GRID_HEIGHT - 2; row >= 0; row--) {
     for (let col = 1; col < WORLD_WIDTH - 1; col++) {
-      if (world[col][row] === BLOCKS.WATER) {
-        if (world[col][row + 1] === BLOCKS.AIR) {
-          world[col][row + 1] = BLOCKS.WATER;
-          world[col][row] = BLOCKS.AIR;
-        } else if (world[col][row + 1] !== BLOCKS.WATER) {
-          const spreadLeft = world[col - 1][row] === BLOCKS.AIR;
-          const spreadRight = world[col + 1][row] === BLOCKS.AIR;
+      if (world[col][row] !== BLOCKS.WATER) continue;
 
-          if (spreadLeft && spreadRight) {
-            if (Math.random() < 0.5) world[col - 1][row] = BLOCKS.WATER;
-            else world[col + 1][row] = BLOCKS.WATER;
-          } else if (spreadLeft) {
-            world[col - 1][row] = BLOCKS.WATER;
-          } else if (spreadRight) {
-            world[col + 1][row] = BLOCKS.WATER;
-          }
-        }
+      if (world[col][row + 1] === BLOCKS.AIR) {
+        world[col][row + 1] = BLOCKS.WATER;
+        world[col][row] = BLOCKS.AIR;
+        continue;
       }
+
+      const left = distanceToDrop(col, row, -1);
+      const right = distanceToDrop(col, row, 1);
+      if (left === Infinity && right === Infinity) continue;
+
+      let dir = left < right ? -1 : 1;
+      if (left === right) dir = Math.random() < 0.5 ? -1 : 1;
+
+      world[col][row] = BLOCKS.AIR;
+      world[col + dir][row] = BLOCKS.WATER;
+      if (dir === 1) col++; // already moved this tick, don't move it twice
     }
   }
 }
@@ -390,6 +422,8 @@ function resize() {
 }
 
 function update() {
+  if (hotbarFullTimer > 0) hotbarFullTimer--;
+
   player.vx = 0;
   if (keys["KeyA"] || keys["ArrowLeft"]) player.vx = -player.speed;
   if (keys["KeyD"] || keys["ArrowRight"]) player.vx = player.speed;
@@ -541,6 +575,10 @@ function update() {
         // If tool mismatch (and block requires a tool), freeze everything
         if (requiredTool && requiredTool !== activeId) {
           mouse.breakProgress = 0;
+        } else if (!isDestroyedCompletely && !hasRoomFor(dropId)) {
+          // Nowhere to put the drop, so keep the block instead of losing it
+          mouse.breakProgress = 0;
+          hotbarFullTimer = 60;
         } else {
           if (mouse.targetCol !== mouseCol || mouse.targetRow !== mouseRow) {
             mouse.targetCol = mouseCol;
@@ -750,11 +788,57 @@ function render() {
     18,
     27,
   );
+
+  if (hotbarFullTimer > 0) {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
+    ctx.fillRect(10, 42, 190, 26);
+    ctx.fillStyle = "#FF5555";
+    ctx.fillText("Hotbar full! Place something first", 18, 59);
+  }
 }
 
-function loop() {
-    if (!isPaused) update();
-    render(); 
+// Physics always runs 60 steps per second, whatever the monitor's refresh rate is.
+// Drawing runs every frame and blends between the last two steps to stay smooth.
+const STEP_MS = 1000 / 60;
+const MAX_FRAME_MS = 100; // avoid a huge catch-up after switching tabs
+let lastFrameTime = null;
+let accumulator = 0;
+let previous = null;
+
+function snapshot() {
+    return { px: player.x, py: player.y, cx: camera.x, cy: camera.y };
+}
+
+function restore(s) {
+    player.x = s.px;
+    player.y = s.py;
+    camera.x = s.cx;
+    camera.y = s.cy;
+}
+
+function loop(now) {
+    if (lastFrameTime !== null && !isPaused) {
+        accumulator += Math.min(now - lastFrameTime, MAX_FRAME_MS);
+        while (accumulator >= STEP_MS) {
+            previous = snapshot();
+            update();
+            accumulator -= STEP_MS;
+        }
+    }
+    lastFrameTime = now;
+
+    if (previous) {
+        const current = snapshot();
+        const t = accumulator / STEP_MS;
+        const blended = {};
+        for (const k in current) blended[k] = previous[k] + (current[k] - previous[k]) * t;
+        restore(blended);
+        render();
+        restore(current);
+    } else {
+        render();
+    }
+
     requestAnimationFrame(loop);
 }
 
@@ -765,7 +849,7 @@ generateWorld();
 spawnClouds();
 player.x = (WORLD_WIDTH / 2) * BLOCK_SIZE;
 player.y = 3 * BLOCK_SIZE;
-loop();
+requestAnimationFrame(loop);
 
 //--------------------------------------------
 // Inventory and hotbar hud controller
@@ -784,6 +868,11 @@ class Item {
 
 const hotbarState = Array(9).fill(null);
 let activeSlotIndex = 0;
+
+// True if the item can stack on an existing slot or there is an empty one
+function hasRoomFor(itemId) {
+    return hotbarState.some((item) => item === null || item.id === itemId);
+}
 
 function renderHotbar() {
     const container = document.getElementById('slots-container');
@@ -850,77 +939,43 @@ const songsPaths = ["", "assets/audio/Minecraft Music - Sweden.mp3", "assets/aud
 const songPlayer = document.getElementById("game-music");
 const songButton = document.getElementById("songButton");
 
-// Set initial button text to match muted state on load
-songButton.innerHTML = `<span>Song Playing: ${songs[indexSong]}</span>`;
-
-songButton.addEventListener("click", (e) => {
-    e.preventDefault(); 
-    indexSong++;
-    
-    if (indexSong >= songs.length) {
-        indexSong = 0;
-    }
-
+function updateSongLabel() {
     songButton.innerHTML = `<span>Song Playing: ${songs[indexSong]}</span>`;
+}
 
-    if (indexSong === 0) {
-        songPlayer.pause();
-        songPlayer.currentTime = 0;
-    } else {
-        const audioSource = songPlayer.querySelector("source");
-        if (audioSource) {
-            audioSource.src = songsPaths[indexSong];
-            songPlayer.load(); 
-            
-            songPlayer.play().catch(err => console.log("Audio playback blocked until user interacts."));
+function initSongButton() {
+    if (!songButton || !songPlayer) return;
+
+    // Set initial button text to match muted state on load
+    updateSongLabel();
+
+    songButton.addEventListener("click", (e) => {
+        e.preventDefault();
+        indexSong = (indexSong + 1) % songs.length;
+        updateSongLabel();
+
+        if (indexSong === 0) {
+            songPlayer.pause();
+            songPlayer.currentTime = 0;
+        } else {
+            songPlayer.src = songsPaths[indexSong];
+            playAudio(songPlayer);
         }
-    }
-});
+    });
+}
+
+initSongButton();
 
 //--------------------------------------------
-// delay switching to page enough time for the sfx to end
-const sfxBtn = document.getElementById("buttonSFX");
-const sfxBtn_Out = document.getElementById("buttonSFX_Out");
-sfxBtn.volume = 0.4;
-sfxBtn_Out.volume = 0.4;
-
-function delayAndPlay(sfxId, path) {
-    event.preventDefault();
-    playSfx(sfxId);
-
-    setTimeout(() => {
-        window.location.href = path;
-    }, 180);
-}
-
-document.querySelectorAll('.mc-button').forEach(item => {
-    item.addEventListener('click', () => {
-        playSfx(0);
-    });
+// Pause menu buttons. playSfx, delayAndPlay and onClick are in common.js
+document.querySelectorAll('.mc-button:not(.resetPage)').forEach((item) => {
+    onClick(item, () => playSfx(0));
 });
 
-document.querySelectorAll('.resetPage').forEach((item, index) => {
-    item.addEventListener('click', () => {
-        if (index === 0) {
-            delayAndPlay(0, "game.html");
-        } else if (index === 1) {
-            delayAndPlay(0, "index.html");
-        }
-    });
+onClick(document.getElementById("restartButton"), (e) => {
+    delayAndPlay(e, 0, "game.html" + window.location.search); // keep biome and size
 });
 
-//resetPage
-function playSfx(special) {
-  switch (special) {
-    case 0:
-      sfxBtn.currentTime = 0;  
-      sfxBtn.play();
-      break;
-    case 1:
-      sfxBtn_Out.currentTime = 0;  
-      sfxBtn_Out.play();
-      break;
-    default:
-      break;
-  }
-}
+onClick(document.getElementById("mainMenuButton"), (e) => {
+    delayAndPlay(e, 0, "index.html");
+});
