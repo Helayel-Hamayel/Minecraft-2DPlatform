@@ -39,7 +39,7 @@ const BLOCKS = {
   WOOD: 6,
   LEAVES: 7,
   BEDROCK: 8,
-  WORLDEDGE: 9,
+  WORLDEDGE: 9, // never placed in the world, only drawn over the border
   DIAMOND: 10,
   WATER: 11,
   SAND: 12, // New block
@@ -127,6 +127,7 @@ const player = {
   diveSpeed: 4, // holding the crouch key
   swimSpeed: -3.5, // holding the jump key
   waterDrag: 0.15, // how quickly you reach those speeds, lower feels thicker
+  floatDepth: 20, // how deep your feet stay when swimming at the surface
   climbOutForce: -9, // hop onto the bank when swimming against it
   grounded: false,
   lastJumpTime: 0,
@@ -212,6 +213,12 @@ function updateClouds() {
 // Procedural generated world (Randomized & Biome-Aware)
 const world = Array.from({ length: WORLD_WIDTH }, () => new Array(GRID_HEIGHT).fill(BLOCKS.AIR));
 
+// The first and last columns are the world border. They have normal terrain,
+// but nothing can pass through, be mined or be placed there.
+function isWorldEdge(col) {
+    return col <= 0 || col >= WORLD_WIDTH - 1;
+}
+
 // Surface height of a column. TERRAIN_OFFSET makes the hills change every time you load
 function getFloorRow(col) {
     return Math.floor(12 + Math.sin((col + TERRAIN_OFFSET) * 0.1) * 3);
@@ -228,13 +235,6 @@ function generateWorld() {
     const poolRow = getPoolRow();
 
     for (let col = 0; col < WORLD_WIDTH; col++) {
-        if (col === 0 || col === WORLD_WIDTH - 1) {
-            for (let row = 0; row < GRID_HEIGHT; row++) {
-                world[col][row] = BLOCKS.WORLDEDGE;
-            }
-            continue;
-        }
-
         const isPool = col >= 15 && col <= 20;
         const floorRow = isPool ? poolRow : getFloorRow(col);
         
@@ -388,6 +388,8 @@ function checkCollision(x, y, isFalling = false, isCrouching = false) {
   const startRow = Math.floor(y / BLOCK_SIZE);
   const endRow = Math.floor((y + player.height) / BLOCK_SIZE);
 
+  if (isWorldEdge(startCol) || isWorldEdge(endCol)) return true;
+
   for (let col = startCol; col <= endCol; col++) {
     for (let row = startRow; row <= endRow; row++) {
       if (world[col] && world[col][row] !== BLOCKS.AIR) {
@@ -509,7 +511,9 @@ function update() {
   if (inWater) {
     // Drift toward a slow sinking, diving or swimming speed instead of falling
     let targetSpeed = player.sinkSpeed;
-    if (jumping) targetSpeed = player.swimSpeed;
+    // Swimming up stops just below the surface, so you can't skip across the water
+    const canSwimUp = isTouchingWater(player.y, feetY - player.floatDepth);
+    if (jumping && canSwimUp) targetSpeed = player.swimSpeed;
     else if (crouching) targetSpeed = player.diveSpeed;
     player.vy += (targetSpeed - player.vy) * player.waterDrag;
 
@@ -589,7 +593,7 @@ function update() {
     );
     const reachLimit = BLOCK_SIZE * 4;
 
-    if (distance <= reachLimit) {
+    if (distance <= reachLimit && !isWorldEdge(mouseCol)) {
       const targetBlock = world[mouseCol][mouseRow];
       const activeItem = getActiveItem();
 
@@ -598,7 +602,6 @@ function update() {
         mouse.isLeftClicked &&
         targetBlock !== BLOCKS.AIR &&
         targetBlock !== BLOCKS.BEDROCK &&
-        targetBlock !== BLOCKS.WORLDEDGE &&
         targetBlock !== BLOCKS.WATER
       ) {
         const activeId = activeItem ? activeItem.id : null;
@@ -800,6 +803,24 @@ function render() {
   }
   ctx.restore();
 
+  // --- DRAW WORLD BORDER OVER THE TERRAIN ---
+  for (const col of [0, WORLD_WIDTH - 1]) {
+    if (col < startCol || col > endCol) continue;
+    for (let row = startRow; row <= endRow; row++) {
+      const x = col * BLOCK_SIZE;
+      const y = row * BLOCK_SIZE;
+      if (!settings.lowLagMode && LOADED_IMAGES[BLOCKS.WORLDEDGE]) {
+        ctx.drawImage(IMAGES[BLOCKS.WORLDEDGE], x, y, BLOCK_SIZE, BLOCK_SIZE);
+      } else {
+        ctx.save();
+        ctx.globalAlpha = 0.4;
+        ctx.fillStyle = COLORS[BLOCKS.WORLDEDGE];
+        ctx.fillRect(x, y, BLOCK_SIZE, BLOCK_SIZE);
+        ctx.restore();
+      }
+    }
+  }
+
   // --- DRAW HOVER HIGHLIGHT BOX & CRACKS ---
   const mouseCol = Math.floor(mouse.worldX / BLOCK_SIZE);
   const mouseRow = Math.floor(mouse.worldY / BLOCK_SIZE);
@@ -822,6 +843,7 @@ function render() {
 
     if (
       distance <= BLOCK_SIZE * 4 &&
+      !isWorldEdge(mouseCol) &&
       world[mouseCol][mouseRow] !== BLOCKS.AIR
     ) {
       const hX = mouseCol * BLOCK_SIZE;
