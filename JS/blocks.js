@@ -13,13 +13,14 @@
 // falls    : drops down when there is nothing under it
 // unbreakable : can't be mined
 // particlesFrom : block to take the breaking particles from, if not itself
+// container : "chest" or "furnace", for blocks that hold items (containers.js)
 // use      : what happens on right click
 
 const BLOCK_TYPES = {
   AIR: { id: 0, unbreakable: true },
   GRASS: { id: 1, texture: "grass_block_side.png", color: "#5cc447", hardness: 0.6, drop: "dirt", tool: "shovel", particlesFrom: "DIRT" },
   DIRT: { id: 2, texture: "dirt.png", color: "#85542a", hardness: 0.5, drop: "dirt", tool: "shovel" },
-  STONE: { id: 3, texture: "stone.png", color: "#737373", hardness: 1.5, drop: "stone", tool: "pickaxe", needsTool: true },
+  STONE: { id: 3, texture: "stone.png", color: "#737373", hardness: 1.5, drop: "cobblestone", tool: "pickaxe", needsTool: true },
   COAL: { id: 4, texture: "coal_ore.png", color: "#2b2b2b", hardness: 3, drop: "coal", tool: "pickaxe", needsTool: true },
   IRON: { id: 5, texture: "iron_ore.png", color: "#d49b6a", hardness: 3, drop: "iron", tool: "pickaxe", needsTool: true },
   WOOD: { id: 6, texture: "oak_log.png", color: "#a66a38", hardness: 2, drop: "wood", tool: "axe", platform: true },
@@ -39,8 +40,42 @@ const BLOCK_TYPES = {
     hardness: 2.5,
     drop: "crafting_table",
     tool: "axe",
-    use: () => toggleInventory(true, 3),
+    use: () => toggleInventory(true, "table"),
   },
+  COBBLESTONE: { id: 17, texture: "cobblestone.png", color: "#7f7f7f", hardness: 2, drop: "cobblestone", tool: "pickaxe", needsTool: true },
+  FURNACE: {
+    id: 18,
+    texture: "furnace_front.png",
+    color: "#5e5e5e",
+    hardness: 3.5,
+    drop: "furnace",
+    tool: "pickaxe",
+    needsTool: true,
+    container: "furnace",
+    use: (target) => useContainer(target),
+  },
+  // A furnace turns into this one while it's burning
+  FURNACE_LIT: {
+    id: 19,
+    texture: "furnace_front_on.png",
+    color: "#a8603a",
+    hardness: 3.5,
+    drop: "furnace",
+    tool: "pickaxe",
+    needsTool: true,
+    use: (target) => useContainer(target),
+  },
+  CHEST: {
+    id: 20,
+    texture: "chest.png",
+    color: "#a0702a",
+    hardness: 2.5,
+    drop: "chest",
+    tool: "axe",
+    container: "chest",
+    use: (target) => useContainer(target),
+  },
+  GLASS: { id: 21, texture: "glass.png", color: "#cfeff5", hardness: 0.3 },
 };
 
 const BLOCKS = {}; // name to id, like BLOCKS.DIRT
@@ -50,10 +85,7 @@ for (const [name, type] of Object.entries(BLOCK_TYPES)) {
   BLOCKS[name] = type.id;
   blocksById[type.id] = type;
 
-  if (type.texture) {
-    type.image = new Image();
-    type.image.src = `assets/images/blocks/${type.texture}`;
-  }
+  if (type.texture) type.image = getPicture(`blocks/${type.texture}`);
 }
 
 function getBlockType(id) {

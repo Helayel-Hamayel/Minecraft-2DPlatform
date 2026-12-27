@@ -13,6 +13,8 @@ const RECIPES = [
   { pattern: ["W"], key: { W: "wood" }, result: "planks", count: 4 },
   { pattern: ["P", "P"], key: { P: "planks" }, result: "stick", count: 4 },
   { pattern: ["PP", "PP"], key: { P: "planks" }, result: "crafting_table", count: 1 },
+  { pattern: ["CCC", "C C", "CCC"], key: { C: "cobblestone" }, result: "furnace", count: 1 },
+  { pattern: ["PPP", "P P", "PPP"], key: { P: "planks" }, result: "chest", count: 1 },
 ];
 
 //--------------------------------------------
@@ -83,13 +85,7 @@ function craftAll() {
 }
 
 //--------------------------------------------
-// Opening, closing and drawing
-function openCrafting(size) {
-  craftingSize = size;
-  const inventoryWindow = document.querySelector(".inventory-window");
-  if (inventoryWindow) inventoryWindow.classList.toggle("table", size === 3);
-}
-
+// Closing and drawing
 // Give the ingredients back when the screen closes, or throw what doesn't fit
 function emptyCraftingGrid() {
   for (let i = CRAFT_FIRST; i < inventory.length; i++) {

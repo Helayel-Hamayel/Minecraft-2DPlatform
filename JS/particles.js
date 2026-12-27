@@ -81,7 +81,7 @@ function updateParticles() {
 function drawParticles(blend) {
   for (const particle of particles) {
     const { image, textureX, textureY, size } = particle;
-    if (!image.complete || image.naturalWidth === 0) continue;
+    if (!isPictureReady(image)) continue;
     const x = particle.previousX + (particle.x - particle.previousX) * blend - size / 2;
     const y = particle.previousY + (particle.y - particle.previousY) * blend - size;
     ctx.drawImage(image, textureX, textureY, 4, 4, x, y, size, size);

@@ -97,8 +97,8 @@ function drawRotated(target, x, y, angle, draw) {
 function drawHeldItem(target) {
   const item = getActiveItem();
   if (!item) return;
-  const icon = getDropIcon(item.iconUrl);
-  if (!icon.complete || icon.naturalWidth === 0) return;
+  const icon = getPicture(item.icon);
+  if (!isPictureReady(icon)) return;
 
   target.save();
   target.translate(0, 9 * SKIN_SCALE); // the hand

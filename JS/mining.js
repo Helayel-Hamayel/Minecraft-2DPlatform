@@ -108,6 +108,7 @@ function mineBlock(target) {
   const canHarvest = !type.needsTool || tool === type.tool;
   if (type.drop && canHarvest && !isDestroyed) dropFromBlock(createItem(type.drop), col, row);
 
+  spillContainer(col, row);
   spawnBreakParticles(target);
   world[col][row] = BLOCKS.AIR;
   mouse.breakProgress = 0;
@@ -139,6 +140,8 @@ function placeBlock(target) {
   if (!hasNeighborBlock(target) || overlapsPlayer(target)) return;
 
   world[target.col][target.row] = item.blockId;
+  const { container } = getBlockType(item.blockId);
+  if (container) createContainer(container, target.col, target.row);
   useActiveItem();
   swingArm();
   mouse.isRightClicked = false; // one block per click
@@ -156,6 +159,6 @@ function updateMining() {
   if (mouse.isLeftClicked && !isReplaceable(target.id)) swingArm();
 
   if (mouse.isLeftClicked && !target.type.unbreakable) mineBlock(target);
-  else if (mouse.isRightClicked && target.type.use) target.type.use();
+  else if (mouse.isRightClicked && target.type.use) target.type.use(target);
   else if (mouse.isRightClicked && isReplaceable(target.id)) placeBlock(target);
 }

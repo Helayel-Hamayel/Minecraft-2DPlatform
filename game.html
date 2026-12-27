@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="css/fonts.css">
     <script src="JS/common.js" defer></script>
     <!-- Order matters: each file uses the ones above it -->
+    <script src="JS/pictures.js" defer></script>
     <script src="JS/blocks.js" defer></script>
     <script src="JS/items.js" defer></script>
     <script src="JS/world.js" defer></script>
@@ -19,6 +20,7 @@
     <script src="JS/render.js" defer></script>
     <script src="JS/inventory.js" defer></script>
     <script src="JS/crafting.js" defer></script>
+    <script src="JS/containers.js" defer></script>
     <script src="JS/drops.js" defer></script>
     <script src="JS/particles.js" defer></script>
     <script src="JS/mining.js" defer></script>
@@ -49,6 +51,20 @@
                             <section class="slot" id="craftingResult"></section>
                         </section>
                     </section>
+                </section>
+                <section class="chest-area">
+                    <span class="inventory-title">Chest</span>
+                    <section class="slots-container chest-row"></section>
+                    <section class="slots-container chest-row"></section>
+                    <section class="slots-container chest-row"></section>
+                </section>
+                <section class="furnace-area">
+                    <span class="inventory-title">Furnace</span>
+                    <section id="furnaceInput"></section>
+                    <section class="furnace-flame"><section id="furnaceFlame"></section></section>
+                    <section id="furnaceFuel"></section>
+                    <section class="furnace-arrow"><section id="furnaceArrow"></section></section>
+                    <section id="furnaceOutput"></section>
                 </section>
                 <span class="inventory-title">Inventory</span>
                 <section class="slots-container" data-first-slot="9"></section>

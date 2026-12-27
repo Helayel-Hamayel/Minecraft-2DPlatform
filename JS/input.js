@@ -75,10 +75,9 @@ function setPaused(paused) {
 }
 
 // The world keeps running behind the inventory, but the player stops reacting
-// craftingSize is 2 for the player's own grid and 3 at a crafting table
-function toggleInventory(open, craftingSize = 2) {
-  if (open) openCrafting(craftingSize);
-  setInventoryOpen(open);
+// screen is "inventory", "table", "chest" or "furnace", and container is the chest or furnace
+function toggleInventory(open, screen = "inventory", container = null) {
+  setInventoryOpen(open, screen, container);
   for (const code in keys) keys[code] = false;
   mouse.isLeftClicked = false;
   mouse.isRightClicked = false;

@@ -173,16 +173,6 @@ function updateDrops() {
 
 //--------------------------------------------
 // Drawing. blend goes from 0 to 1 between the last two physics steps
-const dropIcons = {};
-
-function getDropIcon(url) {
-  if (!dropIcons[url]) {
-    dropIcons[url] = new Image();
-    dropIcons[url].src = url;
-  }
-  return dropIcons[url];
-}
-
 function drawDrops(blend) {
   for (const drop of drops) {
     const x = drop.previousX + (drop.x - drop.previousX) * blend;
@@ -190,8 +180,8 @@ function drawDrops(blend) {
     if (x + DROP_SIZE < camera.x || x > camera.x + camera.width) continue;
 
     const bob = drop.grounded ? Math.sin(drop.age * 0.08) * 2 - 3 : 0;
-    const icon = getDropIcon(drop.item.iconUrl);
-    if (!icon.complete || icon.naturalWidth === 0) continue;
+    const icon = getPicture(drop.item.icon);
+    if (!isPictureReady(icon)) continue;
 
     // A second copy behind it shows there is more than one
     if (drop.item.count > 1) ctx.drawImage(icon, x + 4, y + bob - 4, DROP_SIZE, DROP_SIZE);

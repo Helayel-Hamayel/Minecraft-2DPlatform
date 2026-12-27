@@ -48,7 +48,7 @@ function getVisibleCells() {
 // Blocks
 // True if this block is drawn with its texture, false for a flat color
 function usesTexture(type) {
-  return !settings.lowLagMode && type.image.complete && type.image.naturalWidth > 0;
+  return !settings.lowLagMode && isPictureReady(type.image);
 }
 
 function drawBlock(type, col, row, target = ctx) {
@@ -167,16 +167,12 @@ function drawWaterOverPlayer(left, top) {
 //--------------------------------------------
 // Marker on the block under the mouse
 // Minecraft's 10 crack pictures, from barely scratched to almost broken
-const CRACK_IMAGES = Array.from({ length: 10 }, (_, stage) => {
-  const image = new Image();
-  image.src = `assets/images/cracks/destroy_stage_${stage}.png`;
-  return image;
-});
+const CRACK_IMAGES = Array.from({ length: 10 }, (_, stage) => getPicture(`cracks/destroy_stage_${stage}.png`));
 
 function drawCracks(x, y) {
   const stage = Math.min(9, Math.floor(mouse.breakProgress * 10));
   const image = CRACK_IMAGES[stage];
-  if (settings.lowLagMode || !image.complete || image.naturalWidth === 0) {
+  if (settings.lowLagMode || !isPictureReady(image)) {
     drawCrackLines(x, y);
     return;
   }

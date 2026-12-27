@@ -11,6 +11,7 @@ A lightweight, browser-based 2D recreation of Minecraft built from scratch using
 * **Strict Mining Reach:** Keeps gameplay fair by enforcing a maximum reach limit. Using clean coordinate math, the game calculates the exact pixel distance between the player's center and the target block—if you're further than 4 blocks ($128\text{px}$) away, you can't touch it.
 * **Smart Hotbar & Tool Matching:** Features a fully functional 9-slot hotbar that keeps track of active items, stack sizes, and tools, plus a 27-slot backpack (`E`) that fills up once the hotbar is full. Stacks hold up to 64 items. Every block has its own hardness, like in Minecraft: a Pickaxe is fastest for stone/ores, a Shovel for dirt, and an Axe for logs. Bare hands and the wrong tool work too, just much slower, and stone and ores drop nothing without a Pickaxe.
 * **Minecraft Skins:** The player is drawn and animated from a normal 64x64 skin file. Replace `assets/images/player/skin.png` to change it. Flat color mode (`L`) uses a simple blocky player instead.
+* **Furnaces & Chests:** Smelt iron, sand, cobblestone and logs with six kinds of fuel, also while the furnace is closed. Chests hold 27 stacks. Breaking either one drops everything inside.
 * **Line of Sight:** Blocks hidden behind other blocks can't be mined, placed or used, and new blocks have to touch an existing one.
 * **Falling Sand:** Sand drops when there is nothing under it, and replaces water it lands in.
 * **Item Drops:** Mined blocks pop out as items that fall, float in water, and fly to you when you get close. Matching items on the ground merge into one stack, and anything left behind disappears after 5 minutes.
@@ -57,7 +58,7 @@ Mine and build elements safely inside a precision-calculated interaction boundar
 | **Move Items** (inventory open) | `Left Click` or drag to move a stack, `Right Click` to take half or place one | 
 | **Quick Move** (inventory open) | `Shift` + `Click`, or `1` to `9` over a slot | 
 | **Craft** (inventory open) | `Click` the result, `Shift` + `Click` to craft as many as possible | 
-| **Use Crafting Table** | `Right Click` on it | 
+| **Use Crafting Table, Furnace or Chest** | `Right Click` on it | 
 | **Hotbar Selection** | Keys `1` through `9`, or the mouse wheel | 
 | **Solid/Texture Toggle** | `L` Key | 
 | **Pause Game Menu** | `Escape` | 
