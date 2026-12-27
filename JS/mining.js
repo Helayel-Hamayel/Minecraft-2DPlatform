@@ -57,9 +57,19 @@ function overlapsPlayer({ col, row }) {
   );
 }
 
+// A block has to touch another one on any side. Air and water don't count
+function hasNeighborBlock({ col, row }) {
+  const neighbors = [[col - 1, row], [col + 1, row], [col, row - 1], [col, row + 1]];
+  return neighbors.some(([c, r]) => {
+    const id = world[c] && world[c][r];
+    return id !== undefined && id !== BLOCKS.AIR && !getBlockType(id).liquid;
+  });
+}
+
 function placeBlock(target) {
   const item = getActiveItem();
-  if (!item || item.blockId === null || overlapsPlayer(target)) return;
+  if (!item || item.blockId === null) return;
+  if (!hasNeighborBlock(target) || overlapsPlayer(target)) return;
 
   world[target.col][target.row] = item.blockId;
   useActiveItem();

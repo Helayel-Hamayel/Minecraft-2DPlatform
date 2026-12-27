@@ -166,10 +166,10 @@ function drawOutline(x, y, color) {
   ctx.strokeRect(x, y, BLOCK_SIZE, BLOCK_SIZE);
 }
 
-// See-through preview of the block you are holding, red where it can't go
+// See-through preview of the block you are holding, red if the player is in the way
 function drawPlacePreview(target, x, y) {
   const item = getActiveItem();
-  if (!item || item.blockId === null) return;
+  if (!item || item.blockId === null || !hasNeighborBlock(target)) return;
 
   if (overlapsPlayer(target)) {
     drawOutline(x, y, "rgba(255, 70, 70, 0.9)");
