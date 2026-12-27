@@ -58,8 +58,101 @@ canvas { display: block;
 }
 
 /* The hotbar would only peek out from behind these screens */
-body:has(#inventoryScreen.active, #gameMenu.active) .hud-container {
+body:has(#inventoryScreen.active, #gameMenu.active, #deathScreen.active) .hud-container {
     display: none;
+}
+
+/* Hearts on the left and air bubbles on the right, right above the hotbar */
+.status-bars {
+    display: flex;
+    justify-content: space-between;
+    width: 182px;
+    margin-bottom: 2px;
+}
+
+#hearts,
+#bubbles {
+    display: flex;
+}
+
+/* 9 pixels wide, but only 8 apart like in Minecraft */
+#hearts > section,
+#bubbles > section {
+    width: 9px;
+    height: 9px;
+    margin-right: -1px;
+}
+
+#hearts {
+    --container: url('../assets/images/hud/heart_container.png');
+}
+
+#hearts.blinking {
+    --container: url('../assets/images/hud/heart_container_blinking.png');
+}
+
+#hearts > section {
+    background: var(--container);
+}
+
+#hearts > .full {
+    background: url('../assets/images/hud/heart_full.png'), var(--container);
+}
+
+#hearts > .half {
+    background: url('../assets/images/hud/heart_half.png'), var(--container);
+}
+
+/* The last two hearts tremble */
+#hearts.shaking > section {
+    animation: heartShake 0.3s steps(1) infinite;
+}
+
+#hearts.shaking > section:nth-child(2n) {
+    animation-delay: -0.1s;
+}
+
+#hearts.shaking > section:nth-child(3n) {
+    animation-delay: -0.2s;
+}
+
+@keyframes heartShake {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(1px); }
+}
+
+#bubbles > .bubble {
+    background: url('../assets/images/hud/air.png');
+}
+
+#bubbles > .popping {
+    background: url('../assets/images/hud/air_bursting.png');
+}
+
+#deathScreen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    gap: calc(6 * var(--px));
+    background: linear-gradient(rgba(80, 0, 0, 0.4), rgba(128, 48, 48, 0.65));
+    z-index: 10001;
+}
+
+#deathScreen.active {
+    display: flex;
+}
+
+.death-title {
+    font-size: calc(18 * var(--px));
+    text-shadow: calc(2 * var(--px)) calc(2 * var(--px)) 0 #3f3f3f;
+}
+
+#deathMessage {
+    margin-bottom: calc(14 * var(--px));
+    text-shadow: var(--px) var(--px) 0 #3f3f3f;
 }
 
 .hotbar-wrapper {

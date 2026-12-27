@@ -19,7 +19,7 @@ window.addEventListener("contextmenu", (e) => e.preventDefault());
 
 // Button 0 is left, 2 is right
 window.addEventListener("mousedown", (e) => {
-  if (isInventoryOpen) return;
+  if (isInventoryOpen || health.isDead) return;
   if (e.button === 0) {
     mouse.isLeftClicked = true;
     if (!isPaused) swingArm();
@@ -49,7 +49,7 @@ const SCROLL_PER_SLOT = 50;
 let scrolled = 0;
 
 window.addEventListener("wheel", (e) => {
-  if (isPaused || isInventoryOpen || e.ctrlKey || e.deltaY === 0) return;
+  if (isPaused || isInventoryOpen || health.isDead || e.ctrlKey || e.deltaY === 0) return;
 
   const isWholeNotch = e.deltaMode !== 0 || Math.abs(e.deltaY) >= SCROLL_PER_SLOT;
   scrolled = isWholeNotch ? Math.sign(e.deltaY) * SCROLL_PER_SLOT : scrolled + e.deltaY;
@@ -85,6 +85,8 @@ function toggleInventory(open, screen = "inventory", container = null) {
 }
 
 window.addEventListener("keydown", (e) => {
+  if (health.isDead) return;
+
   if (e.code === "KeyE" && !e.repeat && !isPaused) {
     toggleInventory(!isInventoryOpen);
     return;

@@ -146,7 +146,26 @@ function drawPlayer() {
   drawWaterOverPlayer(left, top);
   playerCtx.restore();
 
-  ctx.drawImage(playerCanvas, left, top);
+  if (health.hurtTimer > 0) {
+    playerCtx.save();
+    playerCtx.globalCompositeOperation = "source-atop";
+    playerCtx.fillStyle = "rgba(255, 0, 0, 0.35)";
+    playerCtx.fillRect(0, 0, playerCanvas.width, playerCanvas.height);
+    playerCtx.restore();
+  }
+
+  if (!health.isDead) {
+    ctx.drawImage(playerCanvas, left, top);
+    return;
+  }
+
+  // Tips over, then disappears after a second
+  if (health.deadSteps > 60) return;
+  ctx.save();
+  ctx.translate(player.x + player.width / 2, player.y + player.height);
+  ctx.rotate((Math.min(1, health.deadSteps / 20) * Math.PI) / 2);
+  ctx.drawImage(playerCanvas, -playerCanvas.width / 2, -player.height - PLAYER_MARGIN);
+  ctx.restore();
 }
 
 // See-through water on the parts that are under water, so they look submerged

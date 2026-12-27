@@ -108,7 +108,7 @@ function isInWater(drop) {
 // Pull the drop toward the player and collect it on contact.
 // Returns true if the player is pulling it.
 function pullToPlayer(drop) {
-  if (drop.age < drop.pickupDelay || !hasRoomFor(drop.item)) return false;
+  if (health.isDead || drop.age < drop.pickupDelay || !hasRoomFor(drop.item)) return false;
 
   // Closest point of the player's body to the drop
   const centerX = drop.x + DROP_SIZE / 2;

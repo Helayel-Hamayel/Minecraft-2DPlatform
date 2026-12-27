@@ -21,12 +21,21 @@ function startFalling() {
   }
 }
 
+// Sand landing on the player pushes him up on top of it, if there is room above him
+function pushPlayerOnTop(row) {
+  const newY = row * BLOCK_SIZE - player.height - 0.01;
+  if (checkCollision(player.x, newY)) return false;
+  player.y = newY;
+  player.vy = 0;
+  return true;
+}
+
 // Becomes a normal block again, or an item if something is in the way
 function landBlock({ id, col }, row) {
-  const target = { col, row };
   const isFree = row >= 0 && isReplaceable(world[col][row]);
+  const isPlayerInWay = !health.isDead && overlapsPlayer({ col, row });
 
-  if (isFree && !overlapsPlayer(target)) world[col][row] = id;
+  if (isFree && (!isPlayerInWay || pushPlayerOnTop(row))) world[col][row] = id;
   else dropFromBlock(createItem(getBlockType(id).drop), col, row);
 }
 

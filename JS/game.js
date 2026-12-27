@@ -7,8 +7,11 @@ let worldTickCounter = 0;
 
 // One physics step
 function update() {
-  updatePlayer();
-  updatePose();
+  if (!health.isDead) {
+    updatePlayer();
+    updatePose();
+  }
+  updateHealth();
 
   worldTickCounter++;
   if (worldTickCounter >= WORLD_TICK) {
@@ -26,7 +29,7 @@ function update() {
 
   mouse.worldX = mouse.x + camera.x;
   mouse.worldY = mouse.y + camera.y;
-  updateMining();
+  if (!health.isDead) updateMining();
 }
 
 //--------------------------------------------
@@ -89,12 +92,15 @@ onClick(document.getElementById("mainMenuButton"), (e) => {
   delayAndPlay(e, 0, "index.html");
 });
 
+onClick(document.getElementById("titleScreenButton"), (e) => {
+  delayAndPlay(e, 0, "index.html");
+});
+
 //--------------------------------------------
 // Start
 window.addEventListener("resize", resize);
 resize();
 generateWorld();
 spawnClouds();
-player.x = (WORLD_WIDTH / 2) * BLOCK_SIZE;
-player.y = 3 * BLOCK_SIZE;
+placePlayerAtSpawn();
 requestAnimationFrame(loop);
