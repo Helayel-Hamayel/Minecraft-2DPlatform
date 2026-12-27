@@ -166,24 +166,46 @@ function drawWaterOverPlayer(left, top) {
 
 //--------------------------------------------
 // Marker on the block under the mouse
+// Minecraft's 10 crack pictures, from barely scratched to almost broken
+const CRACK_IMAGES = Array.from({ length: 10 }, (_, stage) => {
+  const image = new Image();
+  image.src = `assets/images/cracks/destroy_stage_${stage}.png`;
+  return image;
+});
+
 function drawCracks(x, y) {
+  const stage = Math.min(9, Math.floor(mouse.breakProgress * 10));
+  const image = CRACK_IMAGES[stage];
+  if (settings.lowLagMode || !image.complete || image.naturalWidth === 0) {
+    drawCrackLines(x, y);
+    return;
+  }
+
+  ctx.save();
+  ctx.globalCompositeOperation = "hard-light"; // darkens and lightens the block like in Minecraft
+  ctx.drawImage(image, x, y, BLOCK_SIZE, BLOCK_SIZE);
+  ctx.restore();
+}
+
+// Simple version for flat color mode
+function drawCrackLines(x, y) {
   ctx.strokeStyle = "rgba(0, 0, 0, 0.75)";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
 
-  if (mouse.breakProgress > 15) {
+  if (mouse.breakProgress > 0.15) {
     ctx.moveTo(x + 10, y + 16);
     ctx.lineTo(x + 22, y + 16);
     ctx.moveTo(x + 16, y + 10);
     ctx.lineTo(x + 16, y + 22);
   }
-  if (mouse.breakProgress > 45) {
+  if (mouse.breakProgress > 0.45) {
     ctx.moveTo(x + 10, y + 16);
     ctx.lineTo(x + 4, y + 8);
     ctx.moveTo(x + 22, y + 16);
     ctx.lineTo(x + 28, y + 24);
   }
-  if (mouse.breakProgress > 75) {
+  if (mouse.breakProgress > 0.75) {
     ctx.moveTo(x + 16, y + 10);
     ctx.lineTo(x + 26, y + 4);
     ctx.moveTo(x + 16, y + 22);
@@ -224,8 +246,8 @@ function drawTargetBlock() {
   if (isReplaceable(target.id)) {
     drawPlacePreview(target, x, y);
   } else {
-    drawOutline(x, y, "rgba(255, 255, 255, 0.8)");
     if (mouse.breakProgress > 0) drawCracks(x, y);
+    drawOutline(x, y, "rgba(255, 255, 255, 0.8)");
   }
   ctx.lineWidth = 1;
 }
@@ -251,6 +273,7 @@ function render(blend = 1) {
   drawFallingBlocks(blend);
   drawDrops(blend);
   drawPlayer();
+  drawParticles(blend);
   drawWorldBorder(cells);
   drawTargetBlock();
   ctx.restore();

@@ -42,7 +42,6 @@ const pose = {
   walkCycle: 0,
   walkAmount: 0, // 0 standing still, 1 walking, more when sprinting
   swing: 0, // steps left in the arm swing
-  isSneaking: false,
   age: 0,
 };
 
@@ -59,7 +58,6 @@ function updatePose() {
   const speed = Math.abs(player.vx);
   pose.walkAmount += (Math.min(speed / player.speed, 1.3) - pose.walkAmount) * 0.25;
   pose.walkCycle += speed * 0.055;
-  pose.isSneaking = Boolean(player.grounded && (keys["KeyS"] || keys["ArrowDown"]));
 
   // Look at the mouse, but not while it's busy in the inventory
   if (isInventoryOpen) return;
@@ -128,11 +126,6 @@ function drawSkin(target, x, y) {
   const swing = Math.sin(swingProgress * Math.PI) * 0.95;
   const holding = getActiveItem() ? 0.3 : 0;
 
-  // Sneaking leans the body forward and lowers it, with the legs further back
-  const lean = pose.isSneaking ? 0.5 : 0;
-  const drop = pose.isSneaking ? 3 : 0;
-  const hipX = pose.isSneaking ? -4 * pose.facing : 0;
-
   target.save();
   target.imageSmoothingEnabled = false;
   target.translate(Math.floor(x), Math.floor(y));
@@ -143,14 +136,14 @@ function drawSkin(target, x, y) {
       drawSkinPart(target, name, side, 0, topOffset, SKIN_SCALE, image);
     });
 
-  drawLimb(`${far}Arm`, 0, 10 + drop, -2, step + breathing + lean * 0.8, darkSkin);
-  drawLimb(`${far}Leg`, hipX, 20, 0, -step, darkSkin);
-  drawLimb(`${near}Leg`, hipX, 20, 0, step);
-  drawLimb("body", 0, 8 + drop, 0, -lean);
-  drawLimb("head", 0, 8 + drop, -8, -pose.lookAngle);
+  drawLimb(`${far}Arm`, 0, 10, -2, step + breathing, darkSkin);
+  drawLimb(`${far}Leg`, 0, 20, 0, -step, darkSkin);
+  drawLimb(`${near}Leg`, 0, 20, 0, step);
+  drawLimb("body", 0, 8, 0, 0);
+  drawLimb("head", 0, 8, -8, -pose.lookAngle);
 
-  const armAngle = -step * 0.8 - breathing + holding + swing + lean * 0.8;
-  drawLimb(`${near}Arm`, 0, 10 + drop, -2, armAngle, skinImage, () => drawHeldItem(target));
+  const armAngle = -step * 0.8 - breathing + holding + swing;
+  drawLimb(`${near}Arm`, 0, 10, -2, armAngle, skinImage, () => drawHeldItem(target));
   target.restore();
 }
 

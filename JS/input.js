@@ -11,7 +11,7 @@ const mouse = {
   isRightClicked: false,
   targetCol: -1,
   targetRow: -1,
-  breakProgress: 0,
+  breakProgress: 0, // 0 to 1
 };
 
 // No browser menu on right click

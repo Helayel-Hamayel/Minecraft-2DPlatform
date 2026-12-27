@@ -20,6 +20,7 @@ function update() {
 
   updateClouds();
   updateDrops();
+  updateParticles();
   updateCamera();
 
   mouse.worldX = mouse.x + camera.x;

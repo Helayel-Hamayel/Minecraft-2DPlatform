@@ -1,7 +1,6 @@
 // Breaking, placing and using blocks with the mouse (game.html)
 
 const REACH = BLOCK_SIZE * 4;
-const MINING_SPEED = 2.5; // progress per step, a block breaks at 100
 
 //--------------------------------------------
 // Finding the block under the mouse
@@ -70,28 +69,49 @@ function getMouseBlock() {
 
 //--------------------------------------------
 // Breaking and placing
-function mineBlock({ col, row, type }) {
-  const tool = getToolType(getActiveItem());
-  if (type.tool && type.tool !== tool) {
-    mouse.breakProgress = 0;
+// Same formula as Minecraft. Hands, blocks and the wrong tool all count as a hand
+function getMiningSteps(type) {
+  const item = getActiveItem();
+  const hasRightTool = type.tool !== undefined && getToolType(item) === type.tool;
+  const speed = hasRightTool ? ITEMS[item.id].speed : 1;
+  const secondsPerHardness = type.needsTool && !hasRightTool ? 5 : 1.5;
+  return Math.max(1, Math.ceil(((type.hardness * secondsPerHardness) / speed) * 60));
+}
+
+const NEXT_BLOCK_DELAY = 15; // short break before the next block while holding the button
+let miningDelay = 0;
+let miningItem = null; // what the player held when he started on this block
+
+function mineBlock(target) {
+  const { col, row, type } = target;
+  const item = getActiveItem();
+  if (miningDelay > 0) {
+    miningDelay--;
     return;
   }
 
-  // Start over when the mouse moves to another block
-  if (mouse.targetCol !== col || mouse.targetRow !== row) {
+  // Start over when the mouse moves to another block or the held item changes
+  if (mouse.targetCol !== col || mouse.targetRow !== row || miningItem !== item) {
     mouse.targetCol = col;
     mouse.targetRow = row;
+    miningItem = item;
     mouse.breakProgress = 0;
   }
 
-  mouse.breakProgress += MINING_SPEED;
-  if (mouse.breakProgress < 100) return;
+  const steps = getMiningSteps(type);
+  mouse.breakProgress += 1 / steps;
+  if (worldTickCounter === 0) spawnMiningParticle(target);
+  if (mouse.breakProgress < 0.9999) return;
 
+  const tool = getToolType(item);
   const isDestroyed = tool !== null && type.noDropWith === tool;
-  if (type.drop && !isDestroyed) dropFromBlock(createItem(type.drop), col, row);
+  const canHarvest = !type.needsTool || tool === type.tool;
+  if (type.drop && canHarvest && !isDestroyed) dropFromBlock(createItem(type.drop), col, row);
 
+  spawnBreakParticles(target);
   world[col][row] = BLOCKS.AIR;
   mouse.breakProgress = 0;
+  miningDelay = NEXT_BLOCK_DELAY;
 }
 
 // Blocks can't be placed inside the player
@@ -125,6 +145,8 @@ function placeBlock(target) {
 }
 
 function updateMining() {
+  if (!mouse.isLeftClicked) miningDelay = 0;
+
   const target = getMouseBlock();
   if (!target || !target.inReach) {
     mouse.breakProgress = 0;

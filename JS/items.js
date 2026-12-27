@@ -3,6 +3,7 @@
 // icon  : picture in assets/images
 // block : name in BLOCK_TYPES, for items you can place
 // tool  : what kind of tool it is. Tools don't stack
+// speed : how many times faster than a hand it is on the right blocks
 
 const ITEMS = {
   dirt: { name: "Dirt", icon: "blocks/dirt.png", block: "DIRT" },
@@ -19,9 +20,9 @@ const ITEMS = {
   crafting_table: { name: "Crafting Table", icon: "blocks/crafting_table_front.png", block: "CRAFTING_TABLE" },
   stick: { name: "Stick", icon: "items/stick.png" },
 
-  pickaxe: { name: "Pickaxe", icon: "items/diamond_pickaxe.png", tool: "pickaxe" },
-  shovel: { name: "Shovel", icon: "items/diamond_shovel.png", tool: "shovel" },
-  axe: { name: "Axe", icon: "items/diamond_axe.png", tool: "axe" },
+  pickaxe: { name: "Pickaxe", icon: "items/diamond_pickaxe.png", tool: "pickaxe", speed: 8 },
+  shovel: { name: "Shovel", icon: "items/diamond_shovel.png", tool: "shovel", speed: 8 },
+  axe: { name: "Axe", icon: "items/diamond_axe.png", tool: "axe", speed: 8 },
 };
 
 const MAX_STACK = 64;
