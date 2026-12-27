@@ -40,6 +40,22 @@ window.addEventListener("mousemove", (e) => {
   mouse.y = e.clientY - rect.top;
 });
 
+// Mouse wheel: down goes to the next hotbar slot, up to the previous one.
+// Touchpads send many tiny scrolls, so those are added up first
+const SCROLL_PER_SLOT = 50;
+let scrolled = 0;
+
+window.addEventListener("wheel", (e) => {
+  if (isPaused || isInventoryOpen || e.ctrlKey || e.deltaY === 0) return;
+
+  const isWholeNotch = e.deltaMode !== 0 || Math.abs(e.deltaY) >= SCROLL_PER_SLOT;
+  scrolled = isWholeNotch ? Math.sign(e.deltaY) * SCROLL_PER_SLOT : scrolled + e.deltaY;
+  if (Math.abs(scrolled) < SCROLL_PER_SLOT) return;
+
+  selectSlot((activeSlotIndex + Math.sign(scrolled) + HOTBAR_SIZE) % HOTBAR_SIZE);
+  scrolled = 0;
+});
+
 //--------------------------------------------
 // Keyboard
 // L  : Swap between textures and flat colors

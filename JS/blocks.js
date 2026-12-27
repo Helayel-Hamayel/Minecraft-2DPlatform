@@ -8,6 +8,7 @@
 // noDropWith : tool that destroys it without dropping anything
 // platform : you can walk through it and stand on top of it
 // liquid   : you can swim in it
+// falls    : drops down when there is nothing under it
 // unbreakable : can't be mined
 // use      : what happens on right click
 
@@ -24,7 +25,7 @@ const BLOCK_TYPES = {
   WORLDEDGE: { id: 9, texture: "force_field.png", color: "#00bcff" }, // only drawn over the border
   DIAMOND: { id: 10, texture: "diamond_ore.png", color: "#33e3c2", drop: "diamond", tool: "pickaxe" },
   WATER: { id: 11, texture: "water.png", color: "rgb(40, 100, 230)", liquid: true, unbreakable: true },
-  SAND: { id: 12, texture: "sand.png", color: "#e2c690", drop: "sand", tool: "shovel" },
+  SAND: { id: 12, texture: "sand.png", color: "#e2c690", drop: "sand", tool: "shovel", falls: true },
   SNOW: { id: 13, texture: "snow.png", color: "#f0f8ff", drop: "snow", tool: "shovel" },
   ICE: { id: 14, texture: "ice.png", color: "#a5f2f3", drop: "ice", tool: "pickaxe" },
   PLANKS: { id: 15, texture: "oak_planks.png", color: "#b8945f", drop: "planks", tool: "axe" },
@@ -55,8 +56,12 @@ function getBlockType(id) {
   return blocksById[id];
 }
 
+// Air and liquids, which other blocks can take the place of
+function isReplaceable(id) {
+  return id === BLOCKS.AIR || Boolean(id !== undefined && getBlockType(id).liquid);
+}
+
 // Blocks that stop you from every side. Air, liquids and platforms don't
 function isSolidBlock(id) {
-  const type = getBlockType(id);
-  return id !== BLOCKS.AIR && !type.liquid && !type.platform;
+  return !isReplaceable(id) && !getBlockType(id).platform;
 }

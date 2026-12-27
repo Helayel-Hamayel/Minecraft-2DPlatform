@@ -10,6 +10,8 @@ A lightweight, browser-based 2D recreation of Minecraft built from scratch using
 * **Smart Performance Rendering:** Keeps the game running butter-smooth by culling anything outside your active viewport so the engine doesn't waste resources rendering invisible blocks. If performance ever dips, hitting the `L` key instantly swaps out the heavy PNG textures for fast, flat-color hex boxes.
 * **Strict Mining Reach:** Keeps gameplay fair by enforcing a maximum reach limit. Using clean coordinate math, the game calculates the exact pixel distance between the player's center and the target block—if you're further than 4 blocks ($128\text{px}$) away, you can't touch it.
 * **Smart Hotbar & Tool Matching:** Features a fully functional 9-slot hotbar that keeps track of active items, stack sizes, and tools, plus a 27-slot backpack (`E`) that fills up once the hotbar is full. Stacks hold up to 64 items. To keep things realistic, the world enforces a matching tool rule: you'll need a Pickaxe for stone/ores, a Shovel for dirt, and an Axe for logs. Using the wrong tool won't break the block at all.
+* **Line of Sight:** Blocks hidden behind other blocks can't be mined, placed or used, and new blocks have to touch an existing one.
+* **Falling Sand:** Sand drops when there is nothing under it, and replaces water it lands in.
 * **Item Drops:** Mined blocks pop out as items that fall, float in water, and fly to you when you get close. Matching items on the ground merge into one stack, and anything left behind disappears after 5 minutes.
 * **Crafting:** Combine items in a 2x2 grid in the inventory, or place a crafting table for a 3x3 grid. Recipes work anywhere in the grid.
 * **Visual Block Breaking Progress:** Simulates realistic block damage when mining. Holding down Left Click progresses the block through three distinct physical cracking overlays ($>15\%$, $>45\%$, and $>75\%$). If you let go of the mouse early, the fatigue resets instantly.
@@ -55,7 +57,7 @@ Mine and build elements safely inside a precision-calculated interaction boundar
 | **Quick Move** (inventory open) | `Shift` + `Click`, or `1` to `9` over a slot | 
 | **Craft** (inventory open) | `Click` the result, `Shift` + `Click` to craft as many as possible | 
 | **Use Crafting Table** | `Right Click` on it | 
-| **Hotbar Selection** | Keys `1` through `9` | 
+| **Hotbar Selection** | Keys `1` through `9`, or the mouse wheel | 
 | **Solid/Texture Toggle** | `L` Key | 
 | **Pause Game Menu** | `Escape` | 
 

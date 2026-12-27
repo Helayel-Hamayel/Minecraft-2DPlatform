@@ -3,6 +3,51 @@
 const REACH = BLOCK_SIZE * 4;
 const MINING_SPEED = 2.5; // progress per step, a block breaks at 100
 
+//--------------------------------------------
+// Finding the block under the mouse
+// Follows a straight line from the player's eyes, one grid cell at a time.
+// Returns true if it gets to the target before running into another block
+function isLineClear(endX, endY, target) {
+  const startX = player.x + player.width / 2;
+  const startY = player.y + BLOCK_SIZE / 2;
+  const dx = endX - startX;
+  const dy = endY - startY;
+  let col = Math.floor(startX / BLOCK_SIZE);
+  let row = Math.floor(startY / BLOCK_SIZE);
+
+  // How far along the line (0 to 1) the next column and the next row start
+  const stepCol = Math.sign(dx);
+  const stepRow = Math.sign(dy);
+  const colSize = dx === 0 ? Infinity : BLOCK_SIZE / Math.abs(dx);
+  const rowSize = dy === 0 ? Infinity : BLOCK_SIZE / Math.abs(dy);
+  let nextCol = dx === 0 ? Infinity : ((col + (dx > 0 ? 1 : 0)) * BLOCK_SIZE - startX) / dx;
+  let nextRow = dy === 0 ? Infinity : ((row + (dy > 0 ? 1 : 0)) * BLOCK_SIZE - startY) / dy;
+
+  while (col !== target.col || row !== target.row) {
+    // Trees the player is standing in don't block the view
+    const isBlocked = world[col] && !isReplaceable(world[col][row]) && !overlapsPlayer({ col, row });
+    if (isBlocked || Math.min(nextCol, nextRow) > 1) return false;
+
+    if (nextCol < nextRow) {
+      col += stepCol;
+      nextCol += colSize;
+    } else {
+      row += stepRow;
+      nextRow += rowSize;
+    }
+  }
+  return true;
+}
+
+// The player can see a block if they can see its middle or any of its sides
+function canSeeBlock(target) {
+  const x = (target.col + 0.5) * BLOCK_SIZE;
+  const y = (target.row + 0.5) * BLOCK_SIZE;
+  const side = BLOCK_SIZE / 2 - 2;
+  const points = [[x, y], [x - side, y], [x + side, y], [x, y - side], [x, y + side]];
+  return points.some(([pointX, pointY]) => isLineClear(pointX, pointY, target));
+}
+
 // The block under the mouse, or null outside the map
 function getMouseBlock() {
   const col = Math.floor(mouse.worldX / BLOCK_SIZE);
@@ -19,10 +64,12 @@ function getMouseBlock() {
     row,
     id: world[col][row],
     type: getBlockType(world[col][row]),
-    inReach: distance <= REACH && !isWorldEdge(col),
+    inReach: distance <= REACH && !isWorldEdge(col) && canSeeBlock({ col, row }),
   };
 }
 
+//--------------------------------------------
+// Breaking and placing
 function mineBlock({ col, row, type }) {
   const tool = getToolType(getActiveItem());
   if (type.tool && type.tool !== tool) {
@@ -62,7 +109,7 @@ function hasNeighborBlock({ col, row }) {
   const neighbors = [[col - 1, row], [col + 1, row], [col, row - 1], [col, row + 1]];
   return neighbors.some(([c, r]) => {
     const id = world[c] && world[c][r];
-    return id !== undefined && id !== BLOCKS.AIR && !getBlockType(id).liquid;
+    return id !== undefined && !isReplaceable(id);
   });
 }
 
@@ -85,5 +132,5 @@ function updateMining() {
 
   if (mouse.isLeftClicked && !target.type.unbreakable) mineBlock(target);
   else if (mouse.isRightClicked && target.type.use) target.type.use();
-  else if (mouse.isRightClicked && target.id === BLOCKS.AIR) placeBlock(target);
+  else if (mouse.isRightClicked && isReplaceable(target.id)) placeBlock(target);
 }

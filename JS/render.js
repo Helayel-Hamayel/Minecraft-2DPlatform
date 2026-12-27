@@ -82,6 +82,13 @@ function drawWorld({ startCol, endCol, startRow, endRow }) {
   }
 }
 
+function drawFallingBlocks(blend) {
+  for (const block of fallingBlocks) {
+    const y = block.previousY + (block.y - block.previousY) * blend;
+    drawBlock(getBlockType(block.id), block.col, y / BLOCK_SIZE);
+  }
+}
+
 // The force field is see-through, so the terrain behind it stays visible
 function drawWorldBorder({ startCol, endCol, startRow, endRow }) {
   const type = BLOCK_TYPES.WORLDEDGE;
@@ -189,7 +196,7 @@ function drawTargetBlock() {
 
   const x = target.col * BLOCK_SIZE;
   const y = target.row * BLOCK_SIZE;
-  if (target.id === BLOCKS.AIR) {
+  if (isReplaceable(target.id)) {
     drawPlacePreview(target, x, y);
   } else {
     drawOutline(x, y, "rgba(255, 255, 255, 0.8)");
@@ -216,6 +223,7 @@ function render(blend = 1) {
   ctx.translate(-Math.floor(camera.x), -Math.floor(camera.y));
   drawClouds();
   drawWorld(cells);
+  drawFallingBlocks(blend);
   drawDrops(blend);
   drawPlayer();
   drawWaterOverPlayer();

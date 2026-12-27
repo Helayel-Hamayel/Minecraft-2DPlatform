@@ -3,7 +3,7 @@
 const player = {
   x: 100,
   y: 100,
-  width: 32,
+  width: 28, // a bit narrower than a block, to fit in 1 block wide holes
   height: 96, // 3 blocks tall
   vx: 0,
   vy: 0,

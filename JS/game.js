@@ -2,18 +2,20 @@
 
 let isPaused = false;
 
-const WATER_TICK = 5; // water moves once every 5 steps
-let waterTickCounter = 0;
+const WORLD_TICK = 5; // water moves and sand starts falling once every 5 steps
+let worldTickCounter = 0;
 
 // One physics step
 function update() {
   updatePlayer();
 
-  waterTickCounter++;
-  if (waterTickCounter >= WATER_TICK) {
+  worldTickCounter++;
+  if (worldTickCounter >= WORLD_TICK) {
     updateWater();
-    waterTickCounter = 0;
+    startFalling();
+    worldTickCounter = 0;
   }
+  updateFallingBlocks();
 
   updateClouds();
   updateDrops();
