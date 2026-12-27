@@ -1,16 +1,13 @@
-* {
-    font-family: 'Minecraft', sans-serif;
-    font-weight: 400;
-    font-size: 48px;
-    color: white;
-    padding: 0;
-    margin: 0;
-    user-select: none;
-    text-decoration: none;
+/* Drawn in Minecraft pixels and enlarged with transform, so inside them 1px is one pixel */
+.hud-container,
+.inventory-window,
+#heldItem {
+    --px: 1px;
 }
 
-*, *::before, *::after {
-    box-sizing: border-box;
+* {
+    color: white;
+    text-decoration: none;
 }
 
 body { 
@@ -36,8 +33,13 @@ canvas { display: block;
     justify-content: center;
     align-items: center;
     flex-direction: column;
-    gap: 12px;
+    gap: calc(6 * var(--px));
     z-index: 9999;
+}
+
+#gameMenu > span {
+    font-size: calc(14 * var(--px));
+    margin-bottom: calc(4 * var(--px));
 }
 
 #gameMenu.active {
@@ -46,20 +48,25 @@ canvas { display: block;
 
 .hud-container {
     position: fixed;
-    bottom: 40px;          
+    bottom: calc(6 * var(--px));
     left: 50%;
-    transform: translateX(-50%) scale(3); 
+    transform: translateX(-50%) scale(var(--gui));
     transform-origin: bottom center;
     image-rendering: pixelated; 
     pointer-events: none; 
     z-index: 9999;
 }
 
+/* The hotbar would only peek out from behind these screens */
+body:has(#inventoryScreen.active, #gameMenu.active) .hud-container {
+    display: none;
+}
+
 .hotbar-wrapper {
     position: relative;
-    width: 186px;          
+    width: 182px;
     height: 22px;          
-    background-image: url('../assets/images/spritesheets/widgets.png');
+    background-image: url('../assets/images/ui/widgets.png');
     background-position: 0px 0px; 
     background-repeat: no-repeat;
     pointer-events: auto;  
@@ -94,7 +101,7 @@ canvas { display: block;
     left: -1px;
     width: 24px;           
     height: 24px;
-    background-image: url('../assets/images/spritesheets/widgets.png');
+    background-image: url('../assets/images/ui/widgets.png');
     background-position: 0px -22px;
     background-repeat: no-repeat;
     pointer-events: none;
@@ -110,17 +117,23 @@ canvas { display: block;
     image-rendering: pixelated;
 }
 
-.slot {
-    position: relative;
-}
 .item-count {
     position: absolute;
     bottom: 1px;
     right: 2px;
-    font-family: 'Minecraft', sans-serif;
-    font-size: 8px;
-    color: white;
     text-shadow: 1px 1px 0px #2c2c2c;
+    pointer-events: none;
+}
+
+/* Black strip with the colored part on top, same place as in Minecraft */
+.durability {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 13px;
+    height: 2px;
+    margin: 5px 0 0 -6px;
+    background: linear-gradient(var(--color), var(--color)) 0 0 / var(--left) 1px no-repeat #000000;
     pointer-events: none;
 }
 
@@ -139,7 +152,7 @@ canvas { display: block;
     display: flex;
 }
 
-/* Sizes are in Minecraft pixels, then everything is scaled up 3x */
+/* Sizes are in Minecraft pixels, then everything is scaled up by --gui */
 .inventory-window {
     flex-shrink: 0;
     width: 176px;
@@ -153,18 +166,134 @@ canvas { display: block;
         1px 0 0 #000000,
         0 1px 0 #000000,
         -1px 0 0 #000000;
-    transform: scale(3);
+    transform: scale(var(--gui));
     image-rendering: pixelated;
 }
 
-.player-preview {
+/* Player on the left and crafting on the right. At a crafting table the grid takes the whole space */
+.inventory-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 72px;
+    margin: 1px 6px 4px 12px;
+}
+
+.inventory-window.table .inventory-top {
+    justify-content: center;
+    margin: 1px 0 4px;
+}
+
+.inventory-window.table .player-preview {
+    display: none;
+}
+
+/* Only one of these shows at a time, depending on the screen */
+.chest-area,
+.furnace-area,
+.inventory-window.chest .inventory-top,
+.inventory-window.furnace .inventory-top {
+    display: none;
+}
+
+.inventory-window.chest .chest-area {
+    display: block;
+    margin-bottom: 4px;
+}
+
+/* Same positions as in Minecraft */
+.inventory-window.furnace .furnace-area {
+    display: block;
+    position: relative;
+    height: 72px;
+    margin-bottom: 4px;
+}
+
+.furnace-area > * {
+    position: absolute;
+}
+
+.furnace-area .inventory-title {
+    width: 100%;
+    text-align: center;
+}
+
+#furnaceInput {
+    left: 48px;
+    top: 9px;
+}
+
+#furnaceFuel {
+    left: 48px;
+    top: 45px;
+}
+
+#furnaceOutput {
+    left: 104px;
+    top: 23px;
+}
+
+.furnace-flame {
+    left: 49px;
+    top: 29px;
+    width: 14px;
+    height: 14px;
+    background: url('../assets/images/ui/furnace.png') -56px -36px;
+}
+
+.furnace-arrow {
+    left: 72px;
+    top: 27px;
+    width: 24px;
+    height: 16px;
+    background: url('../assets/images/ui/furnace.png') -79px -35px;
+}
+
+#furnaceFlame,
+#furnaceArrow {
+    width: 100%;
+    height: 100%;
+    background: url('../assets/images/ui/furnace_flame.png') no-repeat;
+}
+
+#furnaceArrow {
+    background-image: url('../assets/images/ui/furnace_arrow.png');
+}
+
+.inventory-window #furnaceOutput .slot {
+    width: 26px;
+    height: 26px;
+}
+
+.crafting-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.inventory-window.table .crafting-row {
+    gap: 12px;
+}
+
+#craftingGrid {
+    display: grid;
+    grid-template-columns: repeat(var(--size, 2), 18px);
+}
+
+.crafting-arrow {
+    width: 16px;
+    height: 13px;
+    background: #8b8b8b;
+    clip-path: polygon(0 38%, 55% 38%, 55% 0, 100% 50%, 55% 100%, 55% 62%, 0 62%);
+}
+
+canvas.player-preview {
+    margin: 0;
+    image-rendering: pixelated;
     width: 52px;
     height: 72px;
-    margin: 1px auto 4px;
-    /* head, shirt and pants, same colors as PLAYER_PIXELS in game.js */
-    background:
-        linear-gradient(#eeb692 0 20px, #00afac 20px 40px, #463ba4 40px 60px)
-        center / 20px 60px no-repeat #000000;
+    flex-shrink: 0;
+    background: #000000;
     box-shadow: inset 1px 1px 0 #373737, inset -1px -1px 0 #ffffff;
 }
 
@@ -207,7 +336,7 @@ canvas { display: block;
     position: fixed;
     width: 16px;
     height: 16px;
-    transform: translate(-50%, -50%) scale(3);
+    transform: translate(-50%, -50%) scale(var(--gui));
     pointer-events: none;
 }
 
@@ -215,23 +344,12 @@ canvas { display: block;
 #itemTooltip {
     display: none;
     position: fixed;
-    padding: 8px 12px;
-    font-size: 24px;
-    line-height: 24px;
+    padding: calc(3 * var(--px)) calc(4 * var(--px));
+    line-height: 1;
     white-space: nowrap;
-    text-shadow: 3px 3px 0 #3f3f3f;
+    text-shadow: var(--px) var(--px) 0 #3f3f3f;
     background: rgba(16, 0, 16, 0.94);
-    border: 3px solid #2a0a5e;
-    outline: 3px solid rgba(16, 0, 16, 0.94);
+    border: var(--px) solid #2a0a5e;
+    outline: var(--px) solid rgba(16, 0, 16, 0.94);
     pointer-events: none;
-}
-
-@media (max-width: 560px), (max-height: 600px) {
-    .inventory-window {
-        transform: scale(2);
-    }
-
-    #heldItem {
-        transform: translate(-50%, -50%) scale(2);
-    }
 }

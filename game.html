@@ -3,14 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" href="assets/images/minecraft_Faveicon.png">
+    <link rel="icon" href="assets/images/ui/favicon.png">
     <title>Minecraft: 2D Platform</title>
+    <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/styles_game.css">
     <link rel="stylesheet" href="css/styles_MC.css">
     <link rel="stylesheet" href="css/fonts.css">
     <script src="JS/common.js" defer></script>
+    <!-- Order matters: each file uses the ones above it -->
+    <script src="JS/pictures.js" defer></script>
+    <script src="JS/blocks.js" defer></script>
+    <script src="JS/items.js" defer></script>
+    <script src="JS/world.js" defer></script>
+    <script src="JS/player.js" defer></script>
+    <script src="JS/skin.js" defer></script>
+    <script src="JS/render.js" defer></script>
     <script src="JS/inventory.js" defer></script>
+    <script src="JS/crafting.js" defer></script>
+    <script src="JS/containers.js" defer></script>
     <script src="JS/drops.js" defer></script>
+    <script src="JS/particles.js" defer></script>
+    <script src="JS/mining.js" defer></script>
+    <script src="JS/falling.js" defer></script>
+    <script src="JS/input.js" defer></script>
+    <script src="JS/music.js" defer></script>
     <script src="JS/game.js" defer></script>
 </head>
     <body>
@@ -25,7 +41,31 @@
 
         <section id="inventoryScreen">
             <section class="inventory-window">
-                <section class="player-preview"></section>
+                <section class="inventory-top">
+                    <canvas class="player-preview" id="playerPreview" width="52" height="72"></canvas>
+                    <section class="crafting-area">
+                        <span class="inventory-title">Crafting</span>
+                        <section class="crafting-row">
+                            <section id="craftingGrid"></section>
+                            <section class="crafting-arrow"></section>
+                            <section class="slot" id="craftingResult"></section>
+                        </section>
+                    </section>
+                </section>
+                <section class="chest-area">
+                    <span class="inventory-title">Chest</span>
+                    <section class="slots-container chest-row"></section>
+                    <section class="slots-container chest-row"></section>
+                    <section class="slots-container chest-row"></section>
+                </section>
+                <section class="furnace-area">
+                    <span class="inventory-title">Furnace</span>
+                    <section id="furnaceInput"></section>
+                    <section class="furnace-flame"><section id="furnaceFlame"></section></section>
+                    <section id="furnaceFuel"></section>
+                    <section class="furnace-arrow"><section id="furnaceArrow"></section></section>
+                    <section id="furnaceOutput"></section>
+                </section>
                 <span class="inventory-title">Inventory</span>
                 <section class="slots-container" data-first-slot="9"></section>
                 <section class="slots-container" data-first-slot="18"></section>
@@ -49,10 +89,10 @@
         </audio>
 
         <audio id="buttonSFX">
-            <source src="assets/audio/UI/Click_stereo.mp3" type="audio/mpeg">
+            <source src="assets/audio/sfx/click.mp3" type="audio/mpeg">
         </audio>
         <audio id="buttonSFX_Out">
-            <source src="assets/audio/UI/Click_Out.mp3" type="audio/mpeg">
+            <source src="assets/audio/sfx/click_out.mp3" type="audio/mpeg">
         </audio>
     </body>
 </html>

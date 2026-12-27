@@ -31,6 +31,7 @@ function dropFromBlock(item, col, row) {
 
 // The player throws an item toward the mouse
 function throwItem(item) {
+  swingArm();
   const centerX = player.x + player.width / 2;
   const direction = mouse.worldX < centerX ? -1 : 1;
   spawnDrop(item, centerX, player.y + BLOCK_SIZE * 1.25, direction * 4, -2, THROWN_PICKUP_DELAY);
@@ -41,19 +42,13 @@ function throwItem(item) {
 function isSolidForDrops(col, row) {
   if (isWorldEdge(col) || row >= GRID_HEIGHT) return true;
   if (row < 0) return false;
-  const block = world[col][row];
-  return (
-    block !== BLOCKS.AIR &&
-    block !== BLOCKS.WATER &&
-    block !== BLOCKS.WOOD &&
-    block !== BLOCKS.LEAVES
-  );
+  return isSolidBlock(world[col][row]);
 }
 
 // Wood and leaves only hold a drop that lands on them from above, same as the player
 function isPlatform(col, row) {
   if (row < 0 || row >= GRID_HEIGHT || isWorldEdge(col)) return false;
-  return world[col][row] === BLOCKS.WOOD || world[col][row] === BLOCKS.LEAVES;
+  return Boolean(getBlockType(world[col][row]).platform);
 }
 
 // Check every cell the drop would cover at this position
@@ -178,16 +173,6 @@ function updateDrops() {
 
 //--------------------------------------------
 // Drawing. blend goes from 0 to 1 between the last two physics steps
-const dropIcons = {};
-
-function getDropIcon(url) {
-  if (!dropIcons[url]) {
-    dropIcons[url] = new Image();
-    dropIcons[url].src = url;
-  }
-  return dropIcons[url];
-}
-
 function drawDrops(blend) {
   for (const drop of drops) {
     const x = drop.previousX + (drop.x - drop.previousX) * blend;
@@ -195,8 +180,8 @@ function drawDrops(blend) {
     if (x + DROP_SIZE < camera.x || x > camera.x + camera.width) continue;
 
     const bob = drop.grounded ? Math.sin(drop.age * 0.08) * 2 - 3 : 0;
-    const icon = getDropIcon(drop.item.iconUrl);
-    if (!icon.complete || icon.naturalWidth === 0) continue;
+    const icon = getPicture(drop.item.icon);
+    if (!isPictureReady(icon)) continue;
 
     // A second copy behind it shows there is more than one
     if (drop.item.count > 1) ctx.drawImage(icon, x + 4, y + bob - 4, DROP_SIZE, DROP_SIZE);

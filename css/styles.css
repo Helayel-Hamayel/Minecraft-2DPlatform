@@ -1,19 +1,6 @@
 /*-- GLOBAL SETUP ------------------*/
-* {
-  font-family: 'Minecraft', sans-serif;
-  font-weight: 400;
-  font-size: 48px;
-  padding: 0;
-  margin: 0;
-  user-select: none;
-}
-
-*, *::before, *::after {
-    box-sizing: border-box;
-}
-
 :root {
-    --current-panorama: url('../assets/images/Panorama/pano_1.png');
+    --current-panorama: url('../assets/images/panoramas/pano_1.webp');
     --x-pos: -57px;
 }
 
@@ -51,47 +38,47 @@ body {
 main {
     display: flex;
     flex-direction: column;
-    align-items: center;       
-    justify-content: center; 
-    
-    flex-grow: 1; 
-    gap: 15px; 
+    align-items: center;
+    justify-content: center;
+
+    flex-grow: 1;
+    gap: calc(6 * var(--px));
 }
 
-main section{
-    display: flex;
-    flex-direction: column;
-    align-items: center;       
-    justify-content: center; 
+/* Title with the splash text attached to its corner */
+main section {
+    position: relative;
+    margin-bottom: calc(10 * var(--px));
 }
 
+#mainTitle {
+    display: block;
+    width: calc(210 * var(--px));
+}
 
 footer {
     width: 100%;
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    gap: 20px;
-    padding: 0px 20px;
-    padding-bottom: 20px;
+    align-items: flex-end;
+    padding: calc(6 * var(--px));
 }
 
 footer p {
-    font-size: 24px;
-    user-select: none;
     color: white;
 }
 
 /* ------------------ */
 
-.SplashText{
+.SplashText {
     color: #ffff00;
-    font-size: 36px;
+    font-size: calc(7 * var(--px));
+    white-space: nowrap;
     position: absolute;
-    top: 26%;
-    right: 15%;
-    text-shadow: 3px 3px 0px #3f3f00; 
-    user-select: none;
+    left: 89%; /* in the empty corner next to "2D PLATFORM" */
+    top: 68%;
+    transform-origin: left center;
+    text-shadow: var(--px) var(--px) 0 #3f3f00;
     animation: minecraftBounce 0.5s ease-in-out infinite alternate;
 }
 
@@ -100,76 +87,95 @@ footer p {
         transform: rotate(-15deg) scale(1);
     }
     100% {
-        transform: rotate(-15deg) scale(1.15); /* Slightly pops out */
+        transform: rotate(-15deg) scale(1.08); /* Slightly pops out */
     }
 }
 
-.RightSide{
-    display: flex;         
-    flex-direction: column;    
-    justify-content: space-between;  
-    align-items: flex-end;
+/* No room next to the title on narrow windows, so it goes straight under it */
+@media (max-aspect-ratio: 3/2) {
+    .SplashText {
+        position: static;
+        text-align: center;
+        margin-top: calc(6 * var(--px));
+        animation: none;
+    }
 }
 
-.LeftSide{
-    display: flex;         
-    flex-direction: column;    
-    justify-content: space-between;  
-    align-items: start;
+.RightSide {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: calc(4 * var(--px));
 }
+
+/* Tutorial window, sizes are in Minecraft pixels */
 .TutorialWindow {
     display: none;
     position: absolute;
     top: 50%;
     left: 50%;
-    transform: translate(-50%, -50%); 
-    background-color: rgba(0, 0, 0, 0.6);
-    width: 1008px;  
-    height: 560px;  
+    transform: translate(-50%, -50%);
+    width: 288px;
+    height: 204px;
     line-height: 1.25;
+    z-index: 10;
 
-    border-radius: 16px;
-
-    background-image: url('../assets/images/spritesheets/window_GUI.png');
+    border-radius: 5px;
+    background-color: rgba(0, 0, 0, 0.6);
+    background-image: url('../assets/images/ui/window.png');
     background-repeat: no-repeat;
-    background-position: top left;
-    background-size: 101.5% 182%;    
+    background-size: 101.5% 184%;
     image-rendering: pixelated;
 }
 
-.topPartMenu{
+.topPartMenu {
     position: absolute;
-    top: 10px;
-    left: 30%;
+    top: 6px;
+    left: 0;
+    right: 0;
+    text-align: center;
     color: rgb(106, 106, 106);
 }
 
-.InsideWindow{
-    color: white; 
-    flex-direction: column; 
-    justify-content: flex-start; 
-    align-items: center;
-    
-    padding: 100px; 
-    margin-top: 75px;
-    height: 78.5%;
-    
-    scrollbar-width: none;
-    overflow-y: auto;    
-    overflow-x: hidden; 
+.topPartMenu span {
+    font-size: 10px;
 }
 
-.InsideWindow ol {
-    position: relative;
-    top: -100px;
-}
-
-#closeTutWind{
+#closeTutWind {
+    position: absolute;
+    top: -2px;
+    right: 8px;
+    padding: 0 6px;
+    font-size: 12px;
     text-decoration: none;
     color: rgb(37, 37, 37);
-    margin-left: 350px;
 }
 
-li img {
-    width: 7%;
+.InsideWindow {
+    position: absolute;
+    inset: 27px 10px 14px 10px;
+    padding: 6px 8px 6px 22px;
+    color: white;
+
+    scrollbar-width: none;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.InsideWindow * {
+    font-size: 9px;
+}
+
+.InsideWindow li {
+    margin-bottom: 5px;
+}
+
+.InsideWindow li img {
+    width: 14px;
+    margin: 1px;
+    vertical-align: middle;
+}
+
+.InsideWindow li .key-space {
+    width: 56px;
 }

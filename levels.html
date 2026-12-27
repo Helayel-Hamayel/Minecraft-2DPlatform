@@ -4,10 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Minecraft: 2D Platform</title>
+    <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/styles_MC.css">
     <link rel="stylesheet" href="css/styles_levelSelector.css">
     <link rel="stylesheet" href="css/fonts.css">
-    <link rel="icon" type="image/x-icon" href="assets/images/minecraft_Faveicon.png">
+    <link rel="icon" type="image/x-icon" href="assets/images/ui/favicon.png">
     <script src="JS/common.js" defer></script>
     <script src="JS/script_level.js" defer></script>
 </head>
@@ -21,7 +22,7 @@
             <section class="level-wrapper">
                 <input type="radio" id="Meadow" name="level_select" value="Meadow" checked>
                 <label for="Meadow" class="level-item">
-                    <img src="assets/images/level_Icons/Meadow.png" alt="Meadow Thumbnail" class="level-img">
+                    <img src="assets/images/biomes/meadow.png" alt="Meadow Thumbnail" class="level-img">
                     <section class="level-details">
                         <span class="level-title">Grassy Meadow</span>
                         <span class="level-description">A vibrant, flower-carpeted voxel meadow under an open sunlit sky.</span>
@@ -32,7 +33,7 @@
             <section class="level-wrapper">
                 <input type="radio" id="Snow" name="level_select" value="Snow">
                 <label for="Snow" class="level-item">
-                    <img src="assets/images/level_Icons/Snow.png" alt="Snow Thumbnail" class="level-img">
+                    <img src="assets/images/biomes/snow.png" alt="Snow Thumbnail" class="level-img">
                     <section class="level-details">
                         <span class="level-title">Snowy plains</span>
                         <span class="level-description">A vast, silent expanse of pristine white snow blocks, punctuated by frozen ice rivers and sparse, needle-like spruce trees beneath a pale winter sky.</span>
@@ -43,7 +44,7 @@
             <section class="level-wrapper">
                 <input type="radio" id="Desert" name="level_select" value="Desert">
                 <label for="Desert" class="level-item">
-                    <img src="assets/images/level_Icons/Desert.png" alt="Desert Thumbnail" class="level-img">
+                    <img src="assets/images/biomes/desert.png" alt="Desert Thumbnail" class="level-img">
                     <section class="level-details">
                         <span class="level-title">Desert</span>
                         <span class="level-description">A sun-baked sea of undulating sand dunes and sharp cacti, broken only by dead bushes and the stark, geometric lines of sandstone cliffs.</span>
@@ -68,7 +69,7 @@
     </section>
 
     <audio id="buttonSFX">
-        <source src="assets/audio/UI/Click_stereo.mp3" type="audio/mpeg">
+        <source src="assets/audio/sfx/click.mp3" type="audio/mpeg">
     </audio> 
 </body>
 </html>

@@ -1,39 +1,31 @@
-// Items, inventory and hotbar (game.html). Loaded after common.js and before game.js
+// Inventory and hotbar (game.html). The items themselves are in items.js
 
 const HOTBAR_SIZE = 9;
 const BACKPACK_SIZE = 27;
-const MAX_STACK = 64;
+const CRAFT_FIRST = HOTBAR_SIZE + BACKPACK_SIZE; // first slot of the crafting grid
+const CRAFT_SLOTS = 9;
+const CONTAINER_FIRST = CRAFT_FIRST + CRAFT_SLOTS; // first slot of the open chest or furnace
 
 const SLOT_WIDTH = 20;
 const START_OFFSET = -1;
 
-class Item {
-  constructor(id, name, iconUrl, blockId = null, isStackable = true) {
-    this.id = id;
-    this.name = name;
-    this.iconUrl = iconUrl;
-    this.blockId = blockId;
-    this.isStackable = isStackable;
-    this.count = 1;
-  }
-
-  canStackWith(other) {
-    return this.isStackable && other.isStackable && this.id === other.id;
-  }
-
-  // Take some off this stack and return them as a new stack
-  split(amount) {
-    const part = new Item(this.id, this.name, this.iconUrl, this.blockId, this.isStackable);
-    part.count = amount;
-    this.count -= amount;
-    return part;
-  }
-}
-
-// One list for everything: slots 0-8 are the hotbar, 9-35 are the backpack
-const inventory = Array(HOTBAR_SIZE + BACKPACK_SIZE).fill(null);
+// One list for everything: slots 0-8 are the hotbar, 9-35 are the backpack,
+// and 36-44 are the crafting grid (see crafting.js)
+const inventory = Array(CRAFT_FIRST + CRAFT_SLOTS).fill(null);
 let activeSlotIndex = 0;
 let isInventoryOpen = false;
+let openContainer = null; // the chest or furnace on screen, see containers.js
+
+// Slots from CONTAINER_FIRST on belong to the open chest or furnace instead of the player
+function getSlot(index) {
+  if (index < CONTAINER_FIRST) return inventory[index] || null;
+  return (openContainer && openContainer.slots[index - CONTAINER_FIRST]) || null;
+}
+
+function setSlot(index, item) {
+  if (index < CONTAINER_FIRST) inventory[index] = item;
+  else openContainer.slots[index - CONTAINER_FIRST] = item;
+}
 
 //--------------------------------------------
 // Adding and removing items
@@ -41,15 +33,26 @@ function getActiveItem() {
   return inventory[activeSlotIndex];
 }
 
+// True if at least one of this item fits
 function hasRoomFor(newItem) {
-  return inventory.some(
-    (item) => !item || (item.canStackWith(newItem) && item.count < MAX_STACK),
-  );
+  return inventory
+    .slice(0, CRAFT_FIRST)
+    .some((item) => !item || (item.canStackWith(newItem) && item.count < MAX_STACK));
+}
+
+// True if the whole stack fits
+function canFitStack(stack) {
+  let space = 0;
+  for (const item of inventory.slice(0, CRAFT_FIRST)) {
+    if (!item) return true;
+    if (item.canStackWith(stack)) space += MAX_STACK - item.count;
+  }
+  return space >= stack.count;
 }
 
 // Put a stack anywhere in the inventory. Returns whatever didn't fit, or null.
 function addItem(stack) {
-  const leftover = storeStack(stack, 0, inventory.length - 1);
+  const leftover = storeStack(stack, 0, CRAFT_FIRST - 1);
   renderSlots();
   return leftover;
 }
@@ -78,12 +81,10 @@ function throwActiveItem() {
 // Drawing the slots
 // Put an item's picture and count inside an element
 function drawItem(element, item) {
-  const img = document.createElement("img");
-  img.src = item.iconUrl;
-  img.alt = item.name;
-  img.draggable = false;
-  img.classList.add("item-icon");
-  element.appendChild(img);
+  const picture = createPictureElement(item.icon);
+  picture.classList.add("item-icon");
+  element.appendChild(picture);
+  drawDurability(element, item);
 
   if (item.count > 1) {
     const countBadge = document.createElement("span");
@@ -93,11 +94,25 @@ function drawItem(element, item) {
   }
 }
 
+// Durability bar under a used tool, going from green to red
+function drawDurability(element, item) {
+  if (item.durability === null) return; // not a tool
+  const { durability } = ITEMS[item.id];
+  if (item.durability >= durability) return;
+
+  const left = item.durability / durability;
+  const bar = document.createElement("section");
+  bar.classList.add("durability");
+  bar.style.setProperty("--left", `${Math.round(left * 13)}px`);
+  bar.style.setProperty("--color", `hsl(${left * 120}, 100%, 50%)`);
+  element.appendChild(bar);
+}
+
 function createSlot(index) {
   const slotDiv = document.createElement("div");
   slotDiv.classList.add("slot");
   slotDiv.dataset.index = index;
-  if (inventory[index]) drawItem(slotDiv, inventory[index]);
+  if (getSlot(index)) drawItem(slotDiv, getSlot(index));
   return slotDiv;
 }
 
@@ -114,9 +129,11 @@ function renderSlots() {
   renderRow(document.getElementById("slots-container"), 0);
 
   if (!isInventoryOpen) return;
-  document.querySelectorAll("#inventoryScreen .slots-container").forEach((row) => {
+  document.querySelectorAll("#inventoryScreen [data-first-slot]").forEach((row) => {
     renderRow(row, Number(row.dataset.firstSlot));
   });
+  renderCrafting();
+  renderContainer();
 }
 
 function selectSlot(index) {
@@ -129,8 +146,9 @@ function selectSlot(index) {
 // Moving items around in the inventory screen
 // Left click       : pick up, place, merge or swap a stack (dragging works too)
 // Right click      : pick up half, or place one
-// Shift + click    : send a stack between the hotbar and the backpack
+// Shift + click    : send a stack between the hotbar and the backpack, or a chest or furnace
 // 1-9 over a slot  : swap it with that hotbar slot
+// Click the result : craft once, or as many as possible with shift
 // Click outside    : throw the held stack, or just one with right click
 const inventoryScreen = document.getElementById("inventoryScreen");
 const itemTooltip = document.getElementById("itemTooltip");
@@ -143,8 +161,18 @@ const cursor = { x: 0, y: 0 };
 // Inventory index of the slot under the mouse, or -1
 function getHoveredSlot() {
   const element = document.elementFromPoint(cursor.x, cursor.y);
-  const slot = element && element.closest("#inventoryScreen .slot");
+  const slot = element && element.closest("#inventoryScreen .slot[data-index]");
   return slot ? Number(slot.dataset.index) : -1;
+}
+
+// Item under the mouse, including the crafting result
+function getHoveredItem() {
+  const element = document.elementFromPoint(cursor.x, cursor.y);
+  if (element && element.closest("#craftingResult")) {
+    const recipe = findRecipe();
+    return recipe && createItem(recipe.result, recipe.count);
+  }
+  return getSlot(getHoveredSlot());
 }
 
 // Move as much as fits from one stack to another. Returns true if nothing is left.
@@ -159,38 +187,52 @@ function mergeStacks(from, into) {
 // Returns whatever didn't fit, or null.
 function storeStack(stack, firstIndex, lastIndex) {
   for (let i = firstIndex; i <= lastIndex; i++) {
-    if (inventory[i] && inventory[i].canStackWith(stack) && mergeStacks(stack, inventory[i])) {
-      return null;
-    }
+    const item = getSlot(i);
+    if (item && item.canStackWith(stack) && mergeStacks(stack, item)) return null;
   }
   for (let i = firstIndex; i <= lastIndex; i++) {
-    if (!inventory[i]) {
-      inventory[i] = stack;
+    if (!getSlot(i)) {
+      setSlot(i, stack);
       return null;
     }
   }
   return stack;
 }
 
-function leftClickSlot(index) {
-  const item = inventory[index];
+// Slots you can only take from, like the furnace result: add it to the held stack if it all fits
+function takeIntoHeld(index) {
+  const item = getSlot(index);
+  if (!item || !item.canStackWith(heldItem) || heldItem.count + item.count > MAX_STACK) return;
+  heldItem.count += item.count;
+  setSlot(index, null);
+}
 
-  if (heldItem && item && heldItem.canStackWith(item)) {
+function leftClickSlot(index) {
+  const item = getSlot(index);
+
+  if (heldItem && !canPlaceInSlot(index, heldItem)) {
+    takeIntoHeld(index);
+  } else if (heldItem && item && heldItem.canStackWith(item)) {
     if (mergeStacks(heldItem, item)) heldItem = null;
   } else {
     // Covers picking up, placing and swapping
-    inventory[index] = heldItem;
+    setSlot(index, heldItem);
     heldItem = item;
   }
 }
 
 function rightClickSlot(index) {
-  const item = inventory[index];
+  const item = getSlot(index);
 
   if (!heldItem) {
     if (!item) return;
     if (item.count === 1) leftClickSlot(index);
     else heldItem = item.split(Math.ceil(item.count / 2));
+    return;
+  }
+
+  if (!canPlaceInSlot(index, heldItem)) {
+    takeIntoHeld(index);
     return;
   }
 
@@ -201,20 +243,31 @@ function rightClickSlot(index) {
     item.count++;
     heldItem.count--;
   } else {
-    inventory[index] = heldItem.split(1);
+    setSlot(index, heldItem.split(1));
   }
   if (heldItem.count === 0) heldItem = null;
 }
 
 function quickMoveSlot(index) {
-  const item = inventory[index];
+  const item = getSlot(index);
   if (!item) return;
+  setSlot(index, null);
 
-  inventory[index] = null;
-  const isHotbar = index < HOTBAR_SIZE;
-  inventory[index] = isHotbar
-    ? storeStack(item, HOTBAR_SIZE, inventory.length - 1)
-    : storeStack(item, 0, HOTBAR_SIZE - 1);
+  // Out of the crafting grid, chest or furnace
+  if (index >= CRAFT_FIRST) {
+    setSlot(index, storeStack(item, 0, CRAFT_FIRST - 1));
+    return;
+  }
+
+  // Into the open chest or furnace, or between the hotbar and the backpack
+  let leftover = openContainer ? storeInContainer(item) : undefined;
+  if (leftover === undefined) {
+    const isHotbar = index < HOTBAR_SIZE;
+    leftover = isHotbar
+      ? storeStack(item, HOTBAR_SIZE, CRAFT_FIRST - 1)
+      : storeStack(item, 0, HOTBAR_SIZE - 1);
+  }
+  setSlot(index, leftover);
 }
 
 function throwHeldItem(amount) {
@@ -227,7 +280,11 @@ function swapHoveredWithHotbar(hotbarIndex) {
   const index = getHoveredSlot();
   if (index === -1 || heldItem) return;
 
-  [inventory[index], inventory[hotbarIndex]] = [inventory[hotbarIndex], inventory[index]];
+  const item = getSlot(index);
+  const hotbarItem = inventory[hotbarIndex];
+  if (hotbarItem && !canPlaceInSlot(index, hotbarItem)) return;
+  setSlot(index, hotbarItem);
+  inventory[hotbarIndex] = item;
   updateInventoryScreen();
 }
 
@@ -246,10 +303,12 @@ function updateCursor() {
   }
 
   if (itemTooltip) {
-    const item = isInventoryOpen && !heldItem ? inventory[getHoveredSlot()] : null;
+    const item = isInventoryOpen && !heldItem ? getHoveredItem() : null;
     itemTooltip.style.display = item ? "block" : "none";
     if (item) itemTooltip.innerText = item.name;
-    itemTooltip.style.left = `${cursor.x + 20}px`;
+    // Keep it on screen when the mouse is near the right edge
+    const maxLeft = window.innerWidth - itemTooltip.offsetWidth - 8;
+    itemTooltip.style.left = `${Math.min(cursor.x + 20, maxLeft)}px`;
     itemTooltip.style.top = `${cursor.y - 40}px`;
   }
 }
@@ -269,6 +328,13 @@ function initInventoryScreen() {
 
     if (!event.target.closest(".inventory-window")) {
       if (heldItem) throwHeldItem(event.button === 0 ? heldItem.count : 1);
+      return;
+    }
+
+    if (event.target.closest("#craftingResult")) {
+      if (event.shiftKey && !heldItem) craftAll();
+      else craftOnce();
+      updateInventoryScreen();
       return;
     }
 
@@ -295,24 +361,28 @@ function initInventoryScreen() {
   });
 }
 
-function setInventoryOpen(open) {
+// The top half of the window depends on the screen: "inventory", "table", "chest" or "furnace"
+function setInventoryOpen(open, screen, container) {
   // Put the held item back before closing, or throw it if there is no room
   if (!open && heldItem) {
     const leftover = addItem(heldItem);
     if (leftover) throwItem(leftover);
     heldItem = null;
   }
+  if (!open) emptyCraftingGrid();
 
   isInventoryOpen = open;
+  openContainer = open ? container : null;
+  if (open) {
+    craftingSize = screen === "table" ? 3 : 2;
+    document.querySelector(".inventory-window").className = `inventory-window ${screen}`;
+  }
   if (inventoryScreen) inventoryScreen.classList.toggle("active", open);
+  if (open) drawPlayerPreview();
   updateInventoryScreen();
 }
 
 initInventoryScreen();
 
-//--------------------------------------------
-// Starting tools
-addItem(new Item("pickaxe", "Pickaxe", "assets/images/texture/tools/diamond_pickaxe.png", null, false));
-addItem(new Item("shovel", "Shovel", "assets/images/texture/tools/diamond_shovel.png", null, false));
-addItem(new Item("axe", "Axe", "assets/images/texture/tools/diamond_axe.png", null, false));
 selectSlot(0);
+renderSlots();

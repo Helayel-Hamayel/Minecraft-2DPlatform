@@ -1,0 +1,159 @@
+// The player: movement, collision and swimming (game.html)
+
+const player = {
+  x: 100,
+  y: 100,
+  width: 28, // a bit narrower than a block, to fit in 1 block wide holes
+  height: 96, // 3 blocks tall
+  vx: 0,
+  vy: 0,
+  speed: 3,
+  sprintSpeed: 5.5, // while holding Shift
+  gravity: 0.6, // while going up
+  fallGravity: 0.85, // while coming down, stronger so it doesn't feel floaty
+  maxFallSpeed: 16, // stays at half a block per step so you can't fall through the floor
+  jumpForce: -11.5,
+
+  // In water
+  waterSpeedFactor: 0.5, // walking and sprinting are half as fast
+  sinkSpeed: 1.5,
+  diveSpeed: 4, // holding the crouch key
+  swimSpeed: -3.5, // holding the jump key
+  waterDrag: 0.15, // how quickly you reach those speeds, lower feels thicker
+  floatDepth: 20, // how deep your feet stay when swimming at the surface
+  climbOutForce: -9, // hop onto the bank when swimming against it
+  grounded: false,
+  lastJumpTime: 0,
+};
+
+const PLAYER_PIXELS = ["#eeb692", "#00afac", "#463ba4"]; // head, shirt and pants, for flat color mode
+const JUMP_COOLDOWN_MS = 450;
+
+//--------------------------------------------
+// Collision
+// isFalling and isCrouching decide if platforms like wood and leaves hold the player
+function checkCollision(x, y, isFalling = false, isCrouching = false) {
+  const startCol = Math.floor(x / BLOCK_SIZE);
+  const endCol = Math.floor((x + player.width) / BLOCK_SIZE);
+  const startRow = Math.floor(y / BLOCK_SIZE);
+  const endRow = Math.floor((y + player.height) / BLOCK_SIZE);
+
+  if (isWorldEdge(startCol) || isWorldEdge(endCol)) return true;
+
+  const oldFeetY = player.y + player.height - player.vy;
+
+  for (let col = startCol; col <= endCol; col++) {
+    for (let row = startRow; row <= endRow; row++) {
+      const block = world[col][row];
+      if (block === undefined || isSolidBlock(block)) return true; // undefined is outside the map
+
+      // Platforms only hold the player when landing on them from above
+      const isAbove = oldFeetY <= row * BLOCK_SIZE + 4;
+      if (getBlockType(block).platform && isFalling && !isCrouching && isAbove) return true;
+    }
+  }
+  return false;
+}
+
+// True if any part of the player's body, between these two heights, touches water
+function isTouchingWater(topY, bottomY) {
+  const startCol = Math.floor(player.x / BLOCK_SIZE);
+  const endCol = Math.floor((player.x + player.width) / BLOCK_SIZE);
+  const startRow = Math.floor(topY / BLOCK_SIZE);
+  const endRow = Math.floor(bottomY / BLOCK_SIZE);
+
+  for (let col = startCol; col <= endCol; col++) {
+    for (let row = startRow; row <= endRow; row++) {
+      if (world[col] && world[col][row] !== undefined && getBlockType(world[col][row]).liquid) return true;
+    }
+  }
+  return false;
+}
+
+//--------------------------------------------
+// Movement, one physics step
+function moveSideways(inWater) {
+  const isSprinting = keys["ShiftLeft"] || keys["ShiftRight"];
+  let speed = isSprinting ? player.sprintSpeed : player.speed;
+  if (inWater) speed *= player.waterSpeedFactor;
+
+  player.vx = 0;
+  if (keys["KeyA"] || keys["ArrowLeft"]) player.vx = -speed;
+  if (keys["KeyD"] || keys["ArrowRight"]) player.vx = speed;
+  player.x += player.vx;
+
+  if (!checkCollision(player.x, player.y)) return false;
+
+  // Line up with the wall
+  if (player.vx > 0) {
+    const rightCol = Math.floor((player.x + player.width) / BLOCK_SIZE);
+    player.x = rightCol * BLOCK_SIZE - player.width - 0.01;
+  } else if (player.vx < 0) {
+    const leftCol = Math.floor(player.x / BLOCK_SIZE);
+    player.x = (leftCol + 1) * BLOCK_SIZE + 0.01;
+  }
+  player.vx = 0;
+  return true;
+}
+
+function applyGravity() {
+  player.vy += player.vy < 0 ? player.gravity : player.fallGravity;
+  player.vy = Math.min(player.vy, player.maxFallSpeed);
+}
+
+// Drift toward a slow sinking, diving or swimming speed instead of falling
+function applySwimming(isJumping, isCrouching, hitWall) {
+  const feetY = player.y + player.height;
+
+  let targetSpeed = player.sinkSpeed;
+  // Swimming up stops just below the surface, so you can't skip across the water
+  const canSwimUp = isTouchingWater(player.y, feetY - player.floatDepth);
+  if (isJumping && canSwimUp) targetSpeed = player.swimSpeed;
+  else if (isCrouching) targetSpeed = player.diveSpeed;
+  player.vy += (targetSpeed - player.vy) * player.waterDrag;
+
+  // Near the surface, swimming against a bank hops you onto it
+  const nearSurface = !isTouchingWater(player.y, feetY - BLOCK_SIZE);
+  if (isJumping && hitWall && nearSurface) player.vy = player.climbOutForce;
+}
+
+function moveVertically(isCrouching) {
+  player.y += player.vy;
+  player.grounded = false;
+
+  const isFalling = player.vy > 0;
+  if (!checkCollision(player.x, player.y, isFalling, isCrouching)) return;
+
+  // Line up exactly with the block instead of stopping a few pixels away
+  if (isFalling) {
+    const floorRow = Math.floor((player.y + player.height) / BLOCK_SIZE);
+    player.y = floorRow * BLOCK_SIZE - player.height - 0.01;
+    player.grounded = true;
+  } else {
+    const ceilingRow = Math.floor(player.y / BLOCK_SIZE);
+    player.y = (ceilingRow + 1) * BLOCK_SIZE + 0.01;
+  }
+  player.vy = 0;
+}
+
+function tryToJump() {
+  const now = Date.now();
+  if (!player.grounded || now - player.lastJumpTime < JUMP_COOLDOWN_MS) return;
+
+  player.vy = player.jumpForce;
+  player.grounded = false;
+  player.lastJumpTime = now;
+}
+
+function updatePlayer() {
+  const inWater = isTouchingWater(player.y, player.y + player.height);
+  const isJumping = keys["Space"] || keys["KeyW"] || keys["ArrowUp"];
+  const isCrouching = keys["KeyS"] || keys["ArrowDown"];
+
+  const hitWall = moveSideways(inWater);
+  if (inWater) applySwimming(isJumping, isCrouching, hitWall);
+  else applyGravity();
+  moveVertically(isCrouching);
+
+  if (isJumping && !inWater) tryToJump();
+}
