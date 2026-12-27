@@ -120,6 +120,7 @@ function placeBlock(target) {
 
   world[target.col][target.row] = item.blockId;
   useActiveItem();
+  swingArm();
   mouse.isRightClicked = false; // one block per click
 }
 
@@ -129,6 +130,8 @@ function updateMining() {
     mouse.breakProgress = 0;
     return;
   }
+
+  if (mouse.isLeftClicked && !isReplaceable(target.id)) swingArm();
 
   if (mouse.isLeftClicked && !target.type.unbreakable) mineBlock(target);
   else if (mouse.isRightClicked && target.type.use) target.type.use();

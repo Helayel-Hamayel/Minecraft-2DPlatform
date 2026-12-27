@@ -31,6 +31,7 @@ function dropFromBlock(item, col, row) {
 
 // The player throws an item toward the mouse
 function throwItem(item) {
+  swingArm();
   const centerX = player.x + player.width / 2;
   const direction = mouse.worldX < centerX ? -1 : 1;
   spawnDrop(item, centerX, player.y + BLOCK_SIZE * 1.25, direction * 4, -2, THROWN_PICKUP_DELAY);

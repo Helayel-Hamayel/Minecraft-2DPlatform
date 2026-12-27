@@ -14,8 +14,9 @@
     <script src="JS/blocks.js" defer></script>
     <script src="JS/items.js" defer></script>
     <script src="JS/world.js" defer></script>
-    <script src="JS/render.js" defer></script>
     <script src="JS/player.js" defer></script>
+    <script src="JS/skin.js" defer></script>
+    <script src="JS/render.js" defer></script>
     <script src="JS/inventory.js" defer></script>
     <script src="JS/crafting.js" defer></script>
     <script src="JS/drops.js" defer></script>
@@ -38,7 +39,7 @@
         <section id="inventoryScreen">
             <section class="inventory-window">
                 <section class="inventory-top">
-                    <section class="player-preview"></section>
+                    <canvas class="player-preview" id="playerPreview" width="52" height="72"></canvas>
                     <section class="crafting-area">
                         <span class="inventory-title">Crafting</span>
                         <section class="crafting-row">

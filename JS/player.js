@@ -26,7 +26,7 @@ const player = {
   lastJumpTime: 0,
 };
 
-const PLAYER_PIXELS = ["#eeb692", "#00afac", "#463ba4"]; // head, shirt and pants
+const PLAYER_PIXELS = ["#eeb692", "#00afac", "#463ba4"]; // head, shirt and pants, for flat color mode
 const JUMP_COOLDOWN_MS = 450;
 
 //--------------------------------------------

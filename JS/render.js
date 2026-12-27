@@ -14,6 +14,7 @@ const camera = { x: 0, y: 0, width: canvas.width, height: canvas.height };
 function resize() {
   canvas.width = window.innerWidth;
   canvas.height = Math.min(GRID_HEIGHT * BLOCK_SIZE, window.innerHeight);
+  ctx.imageSmoothingEnabled = false; // sharp pixels, resizing the canvas turns it back on
   camera.width = canvas.width;
   camera.height = canvas.height;
 }
@@ -50,15 +51,15 @@ function usesTexture(type) {
   return !settings.lowLagMode && type.image.complete && type.image.naturalWidth > 0;
 }
 
-function drawBlock(type, col, row) {
+function drawBlock(type, col, row, target = ctx) {
   const x = col * BLOCK_SIZE;
   const y = row * BLOCK_SIZE;
 
   if (usesTexture(type)) {
-    ctx.drawImage(type.image, x, y, BLOCK_SIZE, BLOCK_SIZE);
+    target.drawImage(type.image, x, y, BLOCK_SIZE, BLOCK_SIZE);
   } else {
-    ctx.fillStyle = type.color;
-    ctx.fillRect(x, y, BLOCK_SIZE, BLOCK_SIZE);
+    target.fillStyle = type.color;
+    target.fillRect(x, y, BLOCK_SIZE, BLOCK_SIZE);
   }
 }
 
@@ -114,29 +115,53 @@ function drawClouds() {
   }
 }
 
-function drawPlayer() {
+// Three colored boxes, for flat color mode and in case the skin is missing
+function drawBlockyPlayer(target, x, y, width, height) {
   PLAYER_PIXELS.forEach((color, i) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(player.x, player.y + i * BLOCK_SIZE, player.width, BLOCK_SIZE);
+    target.fillStyle = color;
+    target.fillRect(x, y + (i * height) / 3, width, height / 3);
   });
 }
 
-// Water over the player, so the part of the body under water looks submerged
-function drawWaterOverPlayer() {
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(player.x, player.y, player.width, player.height);
-  ctx.clip();
-  ctx.globalAlpha = 0.6;
+// The player is drawn on its own small canvas first, so water can cover just his pixels
+const playerCanvas = document.createElement("canvas");
+const playerCtx = playerCanvas.getContext("2d");
+const PLAYER_MARGIN = 48; // room for swinging arms and held items
+playerCanvas.width = player.width + PLAYER_MARGIN * 2;
+playerCanvas.height = player.height + PLAYER_MARGIN * 2;
 
-  const endCol = Math.floor((player.x + player.width) / BLOCK_SIZE);
-  const endRow = Math.floor((player.y + player.height) / BLOCK_SIZE);
-  for (let col = Math.floor(player.x / BLOCK_SIZE); col <= endCol; col++) {
-    for (let row = Math.floor(player.y / BLOCK_SIZE); row <= endRow; row++) {
-      if (world[col] && world[col][row] === BLOCKS.WATER) drawBlock(BLOCK_TYPES.WATER, col, row);
+function drawPlayer() {
+  const left = Math.floor(player.x) - PLAYER_MARGIN;
+  const top = Math.floor(player.y) - PLAYER_MARGIN;
+  playerCtx.clearRect(0, 0, playerCanvas.width, playerCanvas.height);
+
+  if (settings.lowLagMode || !isSkinReady()) {
+    drawBlockyPlayer(playerCtx, PLAYER_MARGIN, PLAYER_MARGIN, player.width, player.height);
+  } else {
+    drawSkin(playerCtx, playerCanvas.width / 2, PLAYER_MARGIN);
+  }
+
+  playerCtx.save();
+  playerCtx.translate(-left, -top);
+  drawWaterOverPlayer(left, top);
+  playerCtx.restore();
+
+  ctx.drawImage(playerCanvas, left, top);
+}
+
+// See-through water on the parts that are under water, so they look submerged
+function drawWaterOverPlayer(left, top) {
+  playerCtx.globalCompositeOperation = "source-atop"; // only where the player already is
+  playerCtx.globalAlpha = 0.6;
+
+  const endCol = Math.floor((left + playerCanvas.width) / BLOCK_SIZE);
+  const endRow = Math.floor((top + playerCanvas.height) / BLOCK_SIZE);
+  for (let col = Math.floor(left / BLOCK_SIZE); col <= endCol; col++) {
+    for (let row = Math.floor(top / BLOCK_SIZE); row <= endRow; row++) {
+      const isWater = world[col] && world[col][row] === BLOCKS.WATER;
+      if (isWater) drawBlock(BLOCK_TYPES.WATER, col, row, playerCtx);
     }
   }
-  ctx.restore();
 }
 
 //--------------------------------------------
@@ -226,7 +251,6 @@ function render(blend = 1) {
   drawFallingBlocks(blend);
   drawDrops(blend);
   drawPlayer();
-  drawWaterOverPlayer();
   drawWorldBorder(cells);
   drawTargetBlock();
   ctx.restore();

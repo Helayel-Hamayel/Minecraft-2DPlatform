@@ -20,7 +20,10 @@ window.addEventListener("contextmenu", (e) => e.preventDefault());
 // Button 0 is left, 2 is right
 window.addEventListener("mousedown", (e) => {
   if (isInventoryOpen) return;
-  if (e.button === 0) mouse.isLeftClicked = true;
+  if (e.button === 0) {
+    mouse.isLeftClicked = true;
+    if (!isPaused) swingArm();
+  }
   if (e.button === 2) mouse.isRightClicked = true;
 });
 

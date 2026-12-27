@@ -316,6 +316,7 @@ function setInventoryOpen(open) {
 
   isInventoryOpen = open;
   if (inventoryScreen) inventoryScreen.classList.toggle("active", open);
+  if (open) drawPlayerPreview();
   updateInventoryScreen();
 }
 

@@ -198,14 +198,13 @@ body:has(#inventoryScreen.active, #gameMenu.active) .hud-container {
     clip-path: polygon(0 38%, 55% 38%, 55% 0, 100% 50%, 55% 100%, 55% 62%, 0 62%);
 }
 
-.player-preview {
+canvas.player-preview {
+    margin: 0;
+    image-rendering: pixelated;
     width: 52px;
     height: 72px;
     flex-shrink: 0;
-    /* head, shirt and pants, same colors as PLAYER_PIXELS in game.js */
-    background:
-        linear-gradient(#eeb692 0 20px, #00afac 20px 40px, #463ba4 40px 60px)
-        center / 20px 60px no-repeat #000000;
+    background: #000000;
     box-shadow: inset 1px 1px 0 #373737, inset -1px -1px 0 #ffffff;
 }
 

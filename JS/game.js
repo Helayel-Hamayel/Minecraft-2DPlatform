@@ -8,6 +8,7 @@ let worldTickCounter = 0;
 // One physics step
 function update() {
   updatePlayer();
+  updatePose();
 
   worldTickCounter++;
   if (worldTickCounter >= WORLD_TICK) {
