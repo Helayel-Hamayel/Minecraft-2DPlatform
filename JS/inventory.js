@@ -84,6 +84,7 @@ function drawItem(element, item) {
   const picture = createPictureElement(item.icon);
   picture.classList.add("item-icon");
   element.appendChild(picture);
+  drawDurability(element, item);
 
   if (item.count > 1) {
     const countBadge = document.createElement("span");
@@ -91,6 +92,20 @@ function drawItem(element, item) {
     countBadge.innerText = item.count;
     element.appendChild(countBadge);
   }
+}
+
+// Durability bar under a used tool, going from green to red
+function drawDurability(element, item) {
+  if (item.durability === null) return; // not a tool
+  const { durability } = ITEMS[item.id];
+  if (item.durability >= durability) return;
+
+  const left = item.durability / durability;
+  const bar = document.createElement("section");
+  bar.classList.add("durability");
+  bar.style.setProperty("--left", `${Math.round(left * 13)}px`);
+  bar.style.setProperty("--color", `hsl(${left * 120}, 100%, 50%)`);
+  element.appendChild(bar);
 }
 
 function createSlot(index) {
@@ -369,7 +384,5 @@ function setInventoryOpen(open, screen, container) {
 
 initInventoryScreen();
 
-//--------------------------------------------
-// Starting tools
-["pickaxe", "shovel", "axe"].forEach((id) => addItem(createItem(id)));
 selectSlot(0);
+renderSlots();

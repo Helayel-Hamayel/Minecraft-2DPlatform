@@ -69,12 +69,20 @@ function getMouseBlock() {
 
 //--------------------------------------------
 // Breaking and placing
+function hasRightTool(type, item) {
+  return type.tool !== undefined && getToolType(item) === type.tool;
+}
+
+// Some blocks only drop something with the right tool, made of a good enough material
+function canHarvest(type, item) {
+  if (!type.needsTool) return true;
+  return hasRightTool(type, item) && ITEMS[item.id].level >= (type.minLevel || 1);
+}
+
 // Same formula as Minecraft. Hands, blocks and the wrong tool all count as a hand
-function getMiningSteps(type) {
-  const item = getActiveItem();
-  const hasRightTool = type.tool !== undefined && getToolType(item) === type.tool;
-  const speed = hasRightTool ? ITEMS[item.id].speed : 1;
-  const secondsPerHardness = type.needsTool && !hasRightTool ? 5 : 1.5;
+function getMiningSteps(type, item) {
+  const speed = hasRightTool(type, item) ? ITEMS[item.id].speed : 1;
+  const secondsPerHardness = canHarvest(type, item) ? 1.5 : 5;
   return Math.max(1, Math.ceil(((type.hardness * secondsPerHardness) / speed) * 60));
 }
 
@@ -98,21 +106,25 @@ function mineBlock(target) {
     mouse.breakProgress = 0;
   }
 
-  const steps = getMiningSteps(type);
+  const steps = getMiningSteps(type, item);
   mouse.breakProgress += 1 / steps;
   if (worldTickCounter === 0) spawnMiningParticle(target);
   if (mouse.breakProgress < 0.9999) return;
 
   const tool = getToolType(item);
   const isDestroyed = tool !== null && type.noDropWith === tool;
-  const canHarvest = !type.needsTool || tool === type.tool;
-  if (type.drop && canHarvest && !isDestroyed) dropFromBlock(createItem(type.drop), col, row);
+  if (type.drop && canHarvest(type, item) && !isDestroyed) dropFromBlock(createItem(type.drop), col, row);
 
   spillContainer(col, row);
   spawnBreakParticles(target);
   world[col][row] = BLOCKS.AIR;
   mouse.breakProgress = 0;
   miningDelay = NEXT_BLOCK_DELAY;
+
+  if (tool !== null) {
+    if (!wearTool(item)) inventory[activeSlotIndex] = null;
+    renderSlots();
+  }
 }
 
 // Blocks can't be placed inside the player

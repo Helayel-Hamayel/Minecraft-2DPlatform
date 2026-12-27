@@ -3,8 +3,6 @@
 // icon  : picture in assets/images
 // block : name in BLOCK_TYPES, for items you can place
 // fuel  : how many seconds it burns in a furnace
-// tool  : what kind of tool it is. Tools don't stack
-// speed : how many times faster than a hand it is on the right blocks
 
 const ITEMS = {
   dirt: { name: "Dirt", icon: "blocks/dirt.png", block: "DIRT" },
@@ -27,11 +25,41 @@ const ITEMS = {
   charcoal: { name: "Charcoal", icon: "items/charcoal.png", fuel: 80 },
   iron_ingot: { name: "Iron Ingot", icon: "items/iron_ingot.png" },
   diamond: { name: "Diamond", icon: "items/diamond.png" },
-
-  pickaxe: { name: "Pickaxe", icon: "items/diamond_pickaxe.png", tool: "pickaxe", speed: 8 },
-  shovel: { name: "Shovel", icon: "items/diamond_shovel.png", tool: "shovel", speed: 8 },
-  axe: { name: "Axe", icon: "items/diamond_axe.png", tool: "axe", speed: 8 },
 };
+
+//--------------------------------------------
+// Tools: every material comes as every kind of tool, so they are put together here
+// level      : what it can mine, see minLevel in blocks.js
+// speed      : how many times faster than a hand it is on the right blocks
+// durability : how many blocks it can break
+const TOOL_MATERIALS = {
+  wooden: { name: "Wooden", madeOf: "planks", level: 1, speed: 2, durability: 59, fuel: 10 },
+  stone: { name: "Stone", madeOf: "cobblestone", level: 2, speed: 4, durability: 131 },
+  iron: { name: "Iron", madeOf: "iron_ingot", level: 3, speed: 6, durability: 250 },
+  diamond: { name: "Diamond", madeOf: "diamond", level: 4, speed: 8, durability: 1561 },
+};
+
+// M is the material and S a stick. wear is the durability lost per block
+const TOOL_KINDS = {
+  pickaxe: { name: "Pickaxe", pattern: ["MMM", " S ", " S "], wear: 1 },
+  axe: { name: "Axe", pattern: ["MM", "MS", " S"], wear: 1 },
+  shovel: { name: "Shovel", pattern: ["M", "S", "S"], wear: 1 },
+  sword: { name: "Sword", pattern: ["M", "M", "S"], wear: 2 },
+};
+
+for (const [materialId, material] of Object.entries(TOOL_MATERIALS)) {
+  for (const [kindId, kind] of Object.entries(TOOL_KINDS)) {
+    ITEMS[`${materialId}_${kindId}`] = {
+      name: `${material.name} ${kind.name}`,
+      icon: `items/${materialId}_${kindId}.png`,
+      tool: kindId,
+      level: material.level,
+      speed: material.speed,
+      durability: material.durability,
+      fuel: material.fuel,
+    };
+  }
+}
 
 const MAX_STACK = 64;
 
@@ -44,6 +72,7 @@ class Item {
     this.blockId = blockId;
     this.isStackable = isStackable;
     this.count = 1;
+    this.durability = null; // blocks left before it breaks, only for tools
   }
 
   canStackWith(other) {
@@ -54,6 +83,7 @@ class Item {
   split(amount) {
     const part = new Item(this.id, this.name, this.icon, this.blockId, this.isStackable);
     part.count = amount;
+    part.durability = this.durability;
     this.count -= amount;
     return part;
   }
@@ -64,7 +94,14 @@ function createItem(id, count = 1) {
   const blockId = type.block ? BLOCKS[type.block] : null;
   const item = new Item(id, type.name, type.icon, blockId, !type.tool);
   item.count = count;
+  if (type.durability) item.durability = type.durability;
   return item;
+}
+
+// Breaking a block wears the tool down. Returns false once it's used up
+function wearTool(item) {
+  item.durability -= TOOL_KINDS[getToolType(item)].wear;
+  return item.durability > 0;
 }
 
 // "pickaxe", "axe" and so on, or null for an empty hand and anything that isn't a tool

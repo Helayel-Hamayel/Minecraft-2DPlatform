@@ -125,6 +125,18 @@ body:has(#inventoryScreen.active, #gameMenu.active) .hud-container {
     pointer-events: none;
 }
 
+/* Black strip with the colored part on top, same place as in Minecraft */
+.durability {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 13px;
+    height: 2px;
+    margin: 5px 0 0 -6px;
+    background: linear-gradient(var(--color), var(--color)) 0 0 / var(--left) 1px no-repeat #000000;
+    pointer-events: none;
+}
+
 /* Inventory screen (E key) */
 #inventoryScreen {
     display: none;

@@ -17,6 +17,13 @@ const RECIPES = [
   { pattern: ["PPP", "P P", "PPP"], key: { P: "planks" }, result: "chest", count: 1 },
 ];
 
+// Every tool, from the lists in items.js
+for (const [materialId, { madeOf }] of Object.entries(TOOL_MATERIALS)) {
+  for (const [kindId, { pattern }] of Object.entries(TOOL_KINDS)) {
+    RECIPES.push({ pattern, key: { M: madeOf, S: "stick" }, result: `${materialId}_${kindId}`, count: 1 });
+  }
+}
+
 //--------------------------------------------
 // Matching recipes
 // Item ids in the grid as rows, without the empty rows and columns around them

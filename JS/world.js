@@ -80,6 +80,26 @@ function growTree(col, floorRow) {
   world[col][floorRow - 6] = BLOCKS.LEAVES;
 }
 
+// You start without tools, so every world needs some wood, even the desert and tiny worlds.
+// These are the spots next to the pool, in the order they get used
+const MIN_TREES = 2;
+const EXTRA_TREE_COLS = [12, 23, 8, 27, 4];
+
+function addMissingTrees(biome, treeCols) {
+  for (const col of EXTRA_TREE_COLS) {
+    if (treeCols.length >= MIN_TREES) return;
+    const isFree = col < WORLD_WIDTH - 3 && treeCols.every((other) => Math.abs(other - col) > 2);
+    if (!isFree) continue;
+
+    // Trees don't grow on sand, so the desert gets a small patch of grass
+    if (!biome.trees) {
+      for (let side = -1; side <= 1; side++) world[col + side][getFloorRow(col + side)] = BLOCKS.GRASS;
+    }
+    growTree(col, getFloorRow(col));
+    treeCols.push(col);
+  }
+}
+
 // Away from the borders and the pool, and only where the ground is level
 function canGrowTree(biome, col, floorRow) {
   const isFreeSpot = col > 6 && col < WORLD_WIDTH - 6 && (col < 13 || col > 22);
@@ -95,6 +115,7 @@ function canGrowTree(biome, col, floorRow) {
 function generateWorld() {
   const biome = BIOMES[SELECTED_BIOME] || BIOMES.Meadow;
   const poolRow = getPoolRow();
+  const treeCols = [];
 
   for (let col = 0; col < WORLD_WIDTH; col++) {
     const isPool = col >= POOL_FIRST_COL && col <= POOL_LAST_COL;
@@ -110,8 +131,12 @@ function generateWorld() {
     }
     world[col][GRID_HEIGHT - 1] = BLOCKS.BEDROCK;
 
-    if (canGrowTree(biome, col, floorRow)) growTree(col, floorRow);
+    if (canGrowTree(biome, col, floorRow)) {
+      growTree(col, floorRow);
+      treeCols.push(col);
+    }
   }
+  addMissingTrees(biome, treeCols);
 }
 
 //--------------------------------------------
