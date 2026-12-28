@@ -9,14 +9,27 @@ const settings = {
 
 //--------------------------------------------
 // Camera
-const camera = { x: 0, y: 0, width: canvas.width, height: canvas.height };
+// You never see more blocks than this, so zooming out in the browser or using a huge
+// window only makes everything bigger instead of showing more of the world
+const MAX_VIEW_COLS = 48;
+const MAX_VIEW_ROWS = 24;
+
+const camera = { x: 0, y: 0, width: 0, height: 0 }; // in world pixels
+let zoom = 1; // screen pixels per world pixel
 
 function resize() {
-  canvas.width = window.innerWidth;
-  canvas.height = Math.min(GRID_HEIGHT * BLOCK_SIZE, window.innerHeight);
+  canvas.width = Math.round(window.innerWidth * window.devicePixelRatio);
+  canvas.height = Math.round(window.innerHeight * window.devicePixelRatio);
+  canvas.style.width = `${window.innerWidth}px`;
+  canvas.style.height = `${window.innerHeight}px`;
   ctx.imageSmoothingEnabled = false; // sharp pixels, resizing the canvas turns it back on
-  camera.width = canvas.width;
-  camera.height = canvas.height;
+
+  // A block is always a whole number of screen pixels, so there are no gaps between them
+  const maxRows = Math.min(MAX_VIEW_ROWS, GRID_HEIGHT);
+  const blockPixels = Math.ceil(Math.max(canvas.width / MAX_VIEW_COLS, canvas.height / maxRows));
+  zoom = blockPixels / BLOCK_SIZE;
+  camera.width = canvas.width / zoom;
+  camera.height = canvas.height / zoom;
 }
 
 // Keep the player in the middle, without showing anything outside the world
@@ -288,10 +301,11 @@ function drawModeLabel() {
 // One frame, from back to front. blend goes from 0 to 1 between the last two physics steps
 function render(blend = 1) {
   const cells = getVisibleCells();
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(zoom, 0, 0, zoom, 0, 0);
+  ctx.clearRect(0, 0, camera.width, camera.height);
 
   ctx.save();
-  ctx.translate(-Math.floor(camera.x), -Math.floor(camera.y));
+  ctx.translate(-Math.round(camera.x * zoom) / zoom, -Math.round(camera.y * zoom) / zoom);
   drawClouds();
   drawWorld(cells);
   drawFallingBlocks(blend);

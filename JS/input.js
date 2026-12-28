@@ -39,11 +39,11 @@ window.addEventListener("mouseup", (e) => {
   if (e.button === 2) mouse.isRightClicked = false;
 });
 
-// Position inside the canvas
+// Position in the view, in world pixels
 window.addEventListener("mousemove", (e) => {
   const rect = canvas.getBoundingClientRect();
-  mouse.x = e.clientX - rect.left;
-  mouse.y = e.clientY - rect.top;
+  mouse.x = ((e.clientX - rect.left) / rect.width) * camera.width;
+  mouse.y = ((e.clientY - rect.top) / rect.height) * camera.height;
 });
 
 // Mouse wheel: down goes to the next hotbar slot, up to the previous one.
