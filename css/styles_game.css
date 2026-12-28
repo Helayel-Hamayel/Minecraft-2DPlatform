@@ -106,16 +106,27 @@ body:has(#inventoryScreen.active, #gameMenu.active, #deathScreen.active) .hud-co
     --container: url('../assets/images/hud/heart_container_blinking.png');
 }
 
+/* From front to back: the health you have, the health you just lost, and the empty heart */
 #hearts > section {
-    background: var(--container);
+    --health: none;
+    --lost: none;
+    background: var(--health), var(--lost), var(--container);
 }
 
 #hearts > .full {
-    background: url('../assets/images/hud/heart_full.png'), var(--container);
+    --health: url('../assets/images/hud/heart_full.png');
 }
 
 #hearts > .half {
-    background: url('../assets/images/hud/heart_half.png'), var(--container);
+    --health: url('../assets/images/hud/heart_half.png');
+}
+
+#hearts > .lost-full {
+    --lost: url('../assets/images/hud/heart_full_blinking.png');
+}
+
+#hearts > .lost-half {
+    --lost: url('../assets/images/hud/heart_half_blinking.png');
 }
 
 #food > section {
@@ -128,42 +139,6 @@ body:has(#inventoryScreen.active, #gameMenu.active, #deathScreen.active) .hud-co
 
 #food > .half {
     background: url('../assets/images/hud/food_half.png'), url('../assets/images/hud/food_empty.png');
-}
-
-/* A drumstick jumps now and then when you are about to get hungrier */
-#food.shaking > section {
-    animation: foodShake 2.4s steps(1) infinite;
-}
-
-#food.shaking > section:nth-child(2n) {
-    animation-delay: -0.7s;
-}
-
-#food.shaking > section:nth-child(3n) {
-    animation-delay: -1.6s;
-}
-
-@keyframes foodShake {
-    0%, 6%, 100% { transform: translateY(0); }
-    3% { transform: translateY(-1px); }
-}
-
-/* The last two hearts tremble */
-#hearts.shaking > section {
-    animation: heartShake 0.3s steps(1) infinite;
-}
-
-#hearts.shaking > section:nth-child(2n) {
-    animation-delay: -0.1s;
-}
-
-#hearts.shaking > section:nth-child(3n) {
-    animation-delay: -0.2s;
-}
-
-@keyframes heartShake {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(1px); }
 }
 
 #bubbles > .bubble {

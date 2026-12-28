@@ -160,32 +160,75 @@ for (const row of [heartsRow, foodRow, bubblesRow]) {
   for (let i = 0; i < 10; i++) row.appendChild(document.createElement("section"));
 }
 
+// Minecraft's bars move 20 times per second, which is every 3 steps here
+const STEPS_PER_TICK = 3;
+const BLINK_STEPS = 60;
+
+const bars = {
+  steps: 0,
+  lastPoints: MAX_HEALTH,
+  blinkSteps: 0, // left after getting hurt
+  lostPoints: 0, // health before the hit, those hearts flash for a moment
+};
+
 // Two points per picture. The drumsticks fill from the right, that is done in the CSS
-function showHalves(row, points) {
-  [...row.children].forEach((picture, i) => {
-    picture.className = points >= i * 2 + 2 ? "full" : points === i * 2 + 1 ? "half" : "";
-  });
+function getHalf(points, i) {
+  return points >= i * 2 + 2 ? "full" : points === i * 2 + 1 ? "half" : "";
+}
+
+// Random offsets in pixels, or null to stand still
+function moveRow(row, getOffset) {
+  for (const picture of row.children) {
+    picture.style.transform = getOffset ? `translateY(${getOffset()}px)` : "";
+  }
+}
+
+// Same as in Minecraft: the hearts tremble all the time once only two are left, and the
+// drumsticks jump when saturation is used up, more often the hungrier you are
+function jiggleBars(points) {
+  if (bars.steps % STEPS_PER_TICK !== 0) return;
+  const tick = bars.steps / STEPS_PER_TICK;
+  const isHungry = hunger.saturation === 0 && tick % (hunger.food * 3 + 1) === 0;
+  moveRow(heartsRow, points <= 4 && (() => Math.floor(Math.random() * 2)));
+  moveRow(foodRow, isHungry && (() => Math.floor(Math.random() * 3) - 1));
+}
+
+// Getting hurt makes the hearts flash, together with the ones you just lost
+function updateBlinking(points) {
+  if (points < bars.lastPoints) {
+    if (bars.blinkSteps === 0) bars.lostPoints = bars.lastPoints;
+    bars.blinkSteps = BLINK_STEPS;
+  } else if (bars.blinkSteps > 0) {
+    bars.blinkSteps--;
+  }
+  bars.lastPoints = points;
 }
 
 function renderHealth() {
-  const { air, hurtTimer } = health;
+  const { air } = health;
   const points = Math.ceil(health.points); // healing can add less than half a heart
   const { food } = hunger;
-  const isStarving = hunger.saturation === 0;
+  bars.steps++;
+  updateBlinking(points);
+  jiggleBars(points);
+
   const bubbles = air < MAX_AIR ? Math.ceil((air / MAX_AIR) * 10) : 0;
   const isPopping = bubbles > 0 && air % 90 > 0 && air % 90 <= 8; // the last one, right before it's gone
-  const isBlinking = Math.floor(hurtTimer / 8) % 2 === 1;
+  const isBlinking = Math.floor(bars.blinkSteps / (STEPS_PER_TICK * 3)) % 2 === 1;
 
   // Only touch the page when something looks different
-  const current = [points, food, isStarving, bubbles, isPopping, isBlinking].join();
+  const current = [points, food, bubbles, isPopping, isBlinking, bars.lostPoints].join();
   if (current === shownHealth) return;
   shownHealth = current;
 
   heartsRow.classList.toggle("blinking", isBlinking);
-  heartsRow.classList.toggle("shaking", points <= 4);
-  foodRow.classList.toggle("shaking", isStarving);
-  showHalves(heartsRow, points);
-  showHalves(foodRow, food);
+  [...heartsRow.children].forEach((heart, i) => {
+    const lost = isBlinking ? getHalf(bars.lostPoints, i) : "";
+    heart.className = [getHalf(points, i), lost && `lost-${lost}`].join(" ").trim();
+  });
+  [...foodRow.children].forEach((drumstick, i) => {
+    drumstick.className = getHalf(food, i);
+  });
   [...bubblesRow.children].forEach((bubble, i) => {
     // Filled from the right, so the leftmost one pops first
     const isShown = i >= 10 - bubbles;
