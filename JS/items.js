@@ -3,6 +3,7 @@
 // icon  : picture in assets/images
 // block : name in BLOCK_TYPES, for items you can place
 // fuel  : how many seconds it burns in a furnace
+// food  : points fill the drumsticks (2 each), saturation is how long it keeps you full
 
 const ITEMS = {
   dirt: { name: "Dirt", icon: "blocks/dirt.png", block: "DIRT" },
@@ -25,6 +26,13 @@ const ITEMS = {
   charcoal: { name: "Charcoal", icon: "items/charcoal.png", fuel: 80 },
   iron_ingot: { name: "Iron Ingot", icon: "items/iron_ingot.png" },
   diamond: { name: "Diamond", icon: "items/diamond.png" },
+  leather: { name: "Leather", icon: "items/leather.png" },
+
+  apple: { name: "Apple", icon: "items/apple.png", food: { points: 4, saturation: 2.4 } },
+  porkchop: { name: "Raw Porkchop", icon: "items/porkchop.png", food: { points: 3, saturation: 1.8 } },
+  cooked_porkchop: { name: "Cooked Porkchop", icon: "items/cooked_porkchop.png", food: { points: 8, saturation: 12.8 } },
+  beef: { name: "Raw Beef", icon: "items/beef.png", food: { points: 3, saturation: 1.8 } },
+  cooked_beef: { name: "Steak", icon: "items/cooked_beef.png", food: { points: 8, saturation: 12.8 } },
 };
 
 //--------------------------------------------
@@ -39,12 +47,14 @@ const TOOL_MATERIALS = {
   diamond: { name: "Diamond", madeOf: "diamond", level: 4, speed: 8, durability: 1561 },
 };
 
-// M is the material and S a stick. wear is the durability lost per block
+// M is the material and S a stick. wear is the durability lost per block.
+// damage and recovery (seconds until the next full hit) go from wood to diamond,
+// and hitWear is the durability lost per hit
 const TOOL_KINDS = {
-  pickaxe: { name: "Pickaxe", pattern: ["MMM", " S ", " S "], wear: 1 },
-  axe: { name: "Axe", pattern: ["MM", "MS", " S"], wear: 1 },
-  shovel: { name: "Shovel", pattern: ["M", "S", "S"], wear: 1 },
-  sword: { name: "Sword", pattern: ["M", "M", "S"], wear: 2 },
+  pickaxe: { name: "Pickaxe", pattern: ["MMM", " S ", " S "], wear: 1, hitWear: 2, damage: [2, 3, 4, 5], recovery: [0.83, 0.83, 0.83, 0.83] },
+  axe: { name: "Axe", pattern: ["MM", "MS", " S"], wear: 1, hitWear: 2, damage: [7, 9, 9, 9], recovery: [1.25, 1.25, 1.11, 1] },
+  shovel: { name: "Shovel", pattern: ["M", "S", "S"], wear: 1, hitWear: 2, damage: [2.5, 3.5, 4.5, 5.5], recovery: [1, 1, 1, 1] },
+  sword: { name: "Sword", pattern: ["M", "M", "S"], wear: 2, hitWear: 1, damage: [4, 5, 6, 7], recovery: [0.63, 0.63, 0.63, 0.63] },
 };
 
 for (const [materialId, material] of Object.entries(TOOL_MATERIALS)) {
@@ -98,9 +108,9 @@ function createItem(id, count = 1) {
   return item;
 }
 
-// Breaking a block wears the tool down. Returns false once it's used up
-function wearTool(item) {
-  item.durability -= TOOL_KINDS[getToolType(item)].wear;
+// Breaking a block or hitting something wears the tool down. Returns false once it's used up
+function wearTool(item, amount = TOOL_KINDS[getToolType(item)].wear) {
+  item.durability -= amount;
   return item.durability > 0;
 }
 
@@ -108,4 +118,13 @@ function wearTool(item) {
 function getToolType(item) {
   const type = item && ITEMS[item.id];
   return (type && type.tool) || null;
+}
+
+// How hard the held item hits. Anything that isn't a tool counts as a fist
+function getWeapon(item) {
+  const toolType = getToolType(item);
+  if (!toolType) return { damage: 1, recovery: 0.25, wear: 0 };
+  const { damage, recovery, hitWear } = TOOL_KINDS[toolType];
+  const material = ITEMS[item.id].level - 1;
+  return { damage: damage[material], recovery: recovery[material], wear: hitWear };
 }

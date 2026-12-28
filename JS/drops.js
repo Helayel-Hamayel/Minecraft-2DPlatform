@@ -51,16 +51,20 @@ function isPlatform(col, row) {
   return Boolean(getBlockType(world[col][row]).platform);
 }
 
-// Check every cell the drop would cover at this position
-function dropCells(x, y, test) {
-  const endCol = Math.floor((x + DROP_SIZE) / BLOCK_SIZE);
-  const endRow = Math.floor((y + DROP_SIZE) / BLOCK_SIZE);
+// Check every cell something would cover at this position. Also used by the animals
+function anyCell(x, y, width, height, test) {
+  const endCol = Math.floor((x + width) / BLOCK_SIZE);
+  const endRow = Math.floor((y + height) / BLOCK_SIZE);
   for (let col = Math.floor(x / BLOCK_SIZE); col <= endCol; col++) {
     for (let row = Math.floor(y / BLOCK_SIZE); row <= endRow; row++) {
       if (test(col, row)) return true;
     }
   }
   return false;
+}
+
+function dropCells(x, y, test) {
+  return anyCell(x, y, DROP_SIZE, DROP_SIZE, test);
 }
 
 function moveDrop(drop) {

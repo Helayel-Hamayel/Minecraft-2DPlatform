@@ -11,7 +11,6 @@ const health = {
   points: MAX_HEALTH,
   air: MAX_AIR,
   drownTimer: 0,
-  healTimer: 0,
   hurtTimer: 0,
   isDead: false,
   deadSteps: 0, // steps since dying, for the animation
@@ -25,7 +24,7 @@ function hurtPlayer(amount, message) {
 
   health.points = Math.max(0, health.points - amount);
   health.hurtTimer = HURT_STEPS;
-  health.healTimer = 0;
+  addExhaustion(0.1);
   if (health.points === 0) killPlayer(message);
 }
 
@@ -66,14 +65,8 @@ function updateAir() {
   }
 }
 
-// Half a heart every 4 seconds
-function updateHealing() {
-  if (health.points >= MAX_HEALTH) return;
-  health.healTimer++;
-  if (health.healTimer >= 240) {
-    health.healTimer = 0;
-    health.points++;
-  }
+function healPlayer(amount) {
+  health.points = Math.min(MAX_HEALTH, health.points + amount);
 }
 
 function updateHealth() {
@@ -83,7 +76,7 @@ function updateHealth() {
   } else {
     updateFalling();
     updateAir();
-    updateHealing();
+    if (!health.isDead) updateHunger();
   }
   renderHealth();
 }
@@ -110,6 +103,7 @@ function dropInventory() {
 function killPlayer(message) {
   toggleInventory(false); // also lets go of every key
   health.isDead = true;
+  stopEating();
   health.deadSteps = 0;
   dropInventory();
   setDeathScreen(true, message);
@@ -145,6 +139,7 @@ function respawnPlayer() {
   health.air = MAX_AIR;
   health.hurtTimer = 0;
   health.isDead = false;
+  resetHunger();
   placePlayerAtSpawn();
   setDeathScreen(false);
 }
@@ -155,31 +150,42 @@ onClick(document.getElementById("respawnButton"), (e) => {
 });
 
 //--------------------------------------------
-// Hearts and bubbles above the hotbar
+// Hearts, drumsticks and bubbles above the hotbar
 const heartsRow = document.getElementById("hearts");
+const foodRow = document.getElementById("food");
 const bubblesRow = document.getElementById("bubbles");
 let shownHealth = "";
 
-for (const row of [heartsRow, bubblesRow]) {
+for (const row of [heartsRow, foodRow, bubblesRow]) {
   for (let i = 0; i < 10; i++) row.appendChild(document.createElement("section"));
 }
 
+// Two points per picture. The drumsticks fill from the right, that is done in the CSS
+function showHalves(row, points) {
+  [...row.children].forEach((picture, i) => {
+    picture.className = points >= i * 2 + 2 ? "full" : points === i * 2 + 1 ? "half" : "";
+  });
+}
+
 function renderHealth() {
-  const { points, air, hurtTimer } = health;
+  const { air, hurtTimer } = health;
+  const points = Math.ceil(health.points); // healing can add less than half a heart
+  const { food } = hunger;
+  const isStarving = hunger.saturation === 0;
   const bubbles = air < MAX_AIR ? Math.ceil((air / MAX_AIR) * 10) : 0;
   const isPopping = bubbles > 0 && air % 90 > 0 && air % 90 <= 8; // the last one, right before it's gone
   const isBlinking = Math.floor(hurtTimer / 8) % 2 === 1;
 
   // Only touch the page when something looks different
-  const current = [points, bubbles, isPopping, isBlinking].join();
+  const current = [points, food, isStarving, bubbles, isPopping, isBlinking].join();
   if (current === shownHealth) return;
   shownHealth = current;
 
   heartsRow.classList.toggle("blinking", isBlinking);
   heartsRow.classList.toggle("shaking", points <= 4);
-  [...heartsRow.children].forEach((heart, i) => {
-    heart.className = points >= i * 2 + 2 ? "full" : points === i * 2 + 1 ? "half" : "";
-  });
+  foodRow.classList.toggle("shaking", isStarving);
+  showHalves(heartsRow, points);
+  showHalves(foodRow, food);
   [...bubblesRow.children].forEach((bubble, i) => {
     // Filled from the right, so the leftmost one pops first
     const isShown = i >= 10 - bubbles;

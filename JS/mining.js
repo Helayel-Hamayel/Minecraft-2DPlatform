@@ -115,11 +115,14 @@ function mineBlock(target) {
   const isDestroyed = tool !== null && type.noDropWith === tool;
   if (type.drop && canHarvest(type, item) && !isDestroyed) dropFromBlock(createItem(type.drop), col, row);
 
+  if (type.bonusDrop && !isDestroyed && Math.random() < type.bonusDrop.chance) dropFromBlock(createItem(type.bonusDrop.id), col, row);
+
   spillContainer(col, row);
   spawnBreakParticles(target);
   world[col][row] = BLOCKS.AIR;
   mouse.breakProgress = 0;
   miningDelay = NEXT_BLOCK_DELAY;
+  addExhaustion(0.005);
 
   if (tool !== null) {
     if (!wearTool(item)) inventory[activeSlotIndex] = null;
@@ -127,7 +130,13 @@ function mineBlock(target) {
   }
 }
 
-// Blocks can't be placed inside the player
+// Blocks can't be placed inside the player or an animal
+function overlapsMob({ col, row }) {
+  const x = col * BLOCK_SIZE;
+  const y = row * BLOCK_SIZE;
+  return mobs.some((mob) => !mob.isDead && x < mob.x + mob.width && x + BLOCK_SIZE > mob.x && y < mob.y + mob.height && y + BLOCK_SIZE > mob.y);
+}
+
 function overlapsPlayer({ col, row }) {
   return (
     col * BLOCK_SIZE < player.x + player.width &&
@@ -149,7 +158,7 @@ function hasNeighborBlock({ col, row }) {
 function placeBlock(target) {
   const item = getActiveItem();
   if (!item || item.blockId === null) return;
-  if (!hasNeighborBlock(target) || overlapsPlayer(target)) return;
+  if (!hasNeighborBlock(target) || overlapsPlayer(target) || overlapsMob(target)) return;
 
   world[target.col][target.row] = item.blockId;
   const { container } = getBlockType(item.blockId);
@@ -163,7 +172,8 @@ function updateMining() {
   if (!mouse.isLeftClicked) miningDelay = 0;
 
   const target = getMouseBlock();
-  if (!target || !target.inReach) {
+  // An animal in front of the block gets hit instead
+  if (!target || !target.inReach || isEating() || getMouseMob()) {
     mouse.breakProgress = 0;
     return;
   }

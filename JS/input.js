@@ -22,7 +22,10 @@ window.addEventListener("mousedown", (e) => {
   if (isInventoryOpen || health.isDead) return;
   if (e.button === 0) {
     mouse.isLeftClicked = true;
-    if (!isPaused) swingArm();
+    if (!isPaused) {
+      swingArm();
+      attackWithMouse();
+    }
   }
   if (e.button === 2) mouse.isRightClicked = true;
 });

@@ -8,6 +8,7 @@
 // tool     : tool that breaks it faster
 // needsTool : drops nothing without that tool, and takes much longer
 // minLevel : needsTool with at least this level. 1 wood, 2 stone, 3 iron, 4 diamond
+// bonusDrop : something extra it sometimes drops, chance goes from 0 to 1
 // noDropWith : tool that destroys it without dropping anything
 // platform : you can walk through it and stand on top of it
 // liquid   : you can swim in it
@@ -25,7 +26,7 @@ const BLOCK_TYPES = {
   COAL: { id: 4, texture: "coal_ore.png", color: "#2b2b2b", hardness: 3, drop: "coal", tool: "pickaxe", needsTool: true },
   IRON: { id: 5, texture: "iron_ore.png", color: "#d49b6a", hardness: 3, drop: "iron", tool: "pickaxe", needsTool: true, minLevel: 2 },
   WOOD: { id: 6, texture: "oak_log.png", color: "#a66a38", hardness: 2, drop: "wood", tool: "axe", platform: true },
-  LEAVES: { id: 7, texture: "oak_leaves.png", color: "#318521", hardness: 0.2, drop: "leaves", noDropWith: "axe", platform: true },
+  LEAVES: { id: 7, texture: "oak_leaves.png", color: "#318521", hardness: 0.2, drop: "leaves", noDropWith: "axe", bonusDrop: { id: "apple", chance: 0.005 }, platform: true },
   BEDROCK: { id: 8, texture: "bedrock.png", color: "#404040", unbreakable: true },
   WORLDEDGE: { id: 9, texture: "force_field.png", color: "#00bcff" }, // only drawn over the border
   DIAMOND: { id: 10, texture: "diamond_ore.png", color: "#33e3c2", hardness: 3, drop: "diamond", tool: "pickaxe", needsTool: true, minLevel: 3 },

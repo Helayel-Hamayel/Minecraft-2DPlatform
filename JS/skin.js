@@ -5,17 +5,24 @@ const SKIN_SCALE = 3; // 32 skin pixels tall = 96, the height of the player
 const skinImage = new Image();
 skinImage.src = "assets/images/player/skin.png";
 
-// Darker copy for the far arm and leg, so they don't blend into the near ones
-const darkSkin = document.createElement("canvas");
-skinImage.addEventListener("load", () => {
-  darkSkin.width = skinImage.naturalWidth;
-  darkSkin.height = skinImage.naturalHeight;
-  const darkCtx = darkSkin.getContext("2d");
-  darkCtx.drawImage(skinImage, 0, 0);
-  darkCtx.globalCompositeOperation = "source-atop";
-  darkCtx.fillStyle = "rgba(0, 0, 0, 0.3)";
-  darkCtx.fillRect(0, 0, darkSkin.width, darkSkin.height);
-});
+// Darker copy for the far arms and legs, so they don't blend into the near ones
+function createDarkCopy(image) {
+  const copy = document.createElement("canvas");
+  const draw = () => {
+    copy.width = image.naturalWidth;
+    copy.height = image.naturalHeight;
+    const copyCtx = copy.getContext("2d");
+    copyCtx.drawImage(image, 0, 0);
+    copyCtx.globalCompositeOperation = "source-atop";
+    copyCtx.fillStyle = "rgba(0, 0, 0, 0.3)";
+    copyCtx.fillRect(0, 0, copy.width, copy.height);
+  };
+  if (image.complete && image.naturalWidth > 0) draw();
+  else image.addEventListener("load", draw);
+  return copy;
+}
+
+const darkSkin = createDarkCopy(skinImage);
 
 function isSkinReady() {
   return darkSkin.width === 64 && darkSkin.height === 64;
@@ -142,7 +149,9 @@ function drawSkin(target, x, y) {
   drawLimb("body", 0, 8, 0, 0);
   drawLimb("head", 0, 8, -8, -pose.lookAngle);
 
-  const armAngle = -step * 0.8 - breathing + holding + swing;
+  // Eating brings the food up to the mouth
+  const eating = isEating() ? 1.5 + Math.sin(hunger.eatSteps * 0.6) * 0.12 : 0;
+  const armAngle = eating || -step * 0.8 - breathing + holding + swing;
   drawLimb(`${near}Arm`, 0, 10, -2, armAngle, skinImage, () => drawHeldItem(target));
   target.restore();
 }

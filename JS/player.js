@@ -73,8 +73,8 @@ function isTouchingWater(topY, bottomY) {
 //--------------------------------------------
 // Movement, one physics step
 function moveSideways(inWater) {
-  const isSprinting = keys["ShiftLeft"] || keys["ShiftRight"];
-  let speed = isSprinting ? player.sprintSpeed : player.speed;
+  let speed = isSprinting() ? player.sprintSpeed : player.speed;
+  if (isEating()) speed *= 0.2;
   if (inWater) speed *= player.waterSpeedFactor;
 
   player.vx = 0;
@@ -143,6 +143,7 @@ function tryToJump() {
   player.vy = player.jumpForce;
   player.grounded = false;
   player.lastJumpTime = now;
+  addExhaustion(isSprinting() && player.vx !== 0 ? 0.2 : 0.05);
 }
 
 function updatePlayer() {

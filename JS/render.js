@@ -141,46 +141,55 @@ function drawPlayer() {
     drawSkin(playerCtx, playerCanvas.width / 2, PLAYER_MARGIN);
   }
 
-  playerCtx.save();
-  playerCtx.translate(-left, -top);
-  drawWaterOverPlayer(left, top);
-  playerCtx.restore();
-
-  if (health.hurtTimer > 0) {
-    playerCtx.save();
-    playerCtx.globalCompositeOperation = "source-atop";
-    playerCtx.fillStyle = "rgba(255, 0, 0, 0.35)";
-    playerCtx.fillRect(0, 0, playerCanvas.width, playerCanvas.height);
-    playerCtx.restore();
-  }
+  drawWaterOver(playerCtx, left, top);
+  if (health.hurtTimer > 0) drawHurtTint(playerCtx);
 
   if (!health.isDead) {
     ctx.drawImage(playerCanvas, left, top);
     return;
   }
 
-  // Tips over, then disappears after a second
-  if (health.deadSteps > 60) return;
+  const feetY = player.y + player.height;
+  drawTippedOver(playerCanvas, player.x + player.width / 2, feetY, player.height + PLAYER_MARGIN, health.deadSteps);
+}
+
+// Dying: tips over around the feet, then disappears after a second.
+// feetInCanvas is how far down the feet are in the small canvas
+function drawTippedOver(source, feetX, feetY, feetInCanvas, deadSteps) {
+  if (deadSteps > 60) return;
   ctx.save();
-  ctx.translate(player.x + player.width / 2, player.y + player.height);
-  ctx.rotate((Math.min(1, health.deadSteps / 20) * Math.PI) / 2);
-  ctx.drawImage(playerCanvas, -playerCanvas.width / 2, -player.height - PLAYER_MARGIN);
+  ctx.translate(feetX, feetY);
+  ctx.rotate((Math.min(1, deadSteps / 20) * Math.PI) / 2);
+  ctx.drawImage(source, -source.width / 2, -feetInCanvas);
   ctx.restore();
 }
 
-// See-through water on the parts that are under water, so they look submerged
-function drawWaterOverPlayer(left, top) {
-  playerCtx.globalCompositeOperation = "source-atop"; // only where the player already is
-  playerCtx.globalAlpha = 0.6;
+// Red flash over whatever is already on this small canvas
+function drawHurtTint(target) {
+  target.save();
+  target.globalCompositeOperation = "source-atop";
+  target.fillStyle = "rgba(255, 0, 0, 0.35)";
+  target.fillRect(0, 0, target.canvas.width, target.canvas.height);
+  target.restore();
+}
 
-  const endCol = Math.floor((left + playerCanvas.width) / BLOCK_SIZE);
-  const endRow = Math.floor((top + playerCanvas.height) / BLOCK_SIZE);
+// See-through water on the parts that are under water, so they look submerged
+// target is the small canvas of the player or an animal, left and top are where it goes
+function drawWaterOver(target, left, top) {
+  target.save();
+  target.translate(-left, -top);
+  target.globalCompositeOperation = "source-atop"; // only where something is drawn already
+  target.globalAlpha = 0.6;
+
+  const endCol = Math.floor((left + target.canvas.width) / BLOCK_SIZE);
+  const endRow = Math.floor((top + target.canvas.height) / BLOCK_SIZE);
   for (let col = Math.floor(left / BLOCK_SIZE); col <= endCol; col++) {
     for (let row = Math.floor(top / BLOCK_SIZE); row <= endRow; row++) {
       const isWater = world[col] && world[col][row] === BLOCKS.WATER;
-      if (isWater) drawBlock(BLOCK_TYPES.WATER, col, row, playerCtx);
+      if (isWater) drawBlock(BLOCK_TYPES.WATER, col, row, target);
     }
   }
+  target.restore();
 }
 
 //--------------------------------------------
@@ -235,12 +244,12 @@ function drawOutline(x, y, color) {
   ctx.strokeRect(x, y, BLOCK_SIZE, BLOCK_SIZE);
 }
 
-// See-through preview of the block you are holding, red if the player is in the way
+// See-through preview of the block you are holding, red if something is in the way
 function drawPlacePreview(target, x, y) {
   const item = getActiveItem();
   if (!item || item.blockId === null || !hasNeighborBlock(target)) return;
 
-  if (overlapsPlayer(target)) {
+  if (overlapsPlayer(target) || overlapsMob(target)) {
     drawOutline(x, y, "rgba(255, 70, 70, 0.9)");
     return;
   }
@@ -254,7 +263,7 @@ function drawPlacePreview(target, x, y) {
 
 function drawTargetBlock() {
   const target = getMouseBlock();
-  if (!target || !target.inReach) return;
+  if (!target || !target.inReach || getMouseMob()) return;
 
   const x = target.col * BLOCK_SIZE;
   const y = target.row * BLOCK_SIZE;
@@ -286,6 +295,7 @@ function render(blend = 1) {
   drawClouds();
   drawWorld(cells);
   drawFallingBlocks(blend);
+  drawMobs(blend);
   drawDrops(blend);
   drawPlayer();
   drawParticles(blend);

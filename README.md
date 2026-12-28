@@ -13,6 +13,8 @@ A lightweight, browser-based 2D recreation of Minecraft built from scratch using
 * **Minecraft Skins:** The player is drawn and animated from a normal 64x64 skin file. Replace `assets/images/player/skin.png` to change it. Flat color mode (`L`) uses a simple blocky player instead.
 * **Furnaces & Chests:** Smelt iron, sand, cobblestone and logs with six kinds of fuel, also while the furnace is closed. Chests hold 27 stacks. Breaking either one drops everything inside.
 * **Health:** 10 hearts, with fall damage from more than 5 blocks up and drowning after 15 seconds under water. When you die, everything you carry drops where it happened.
+* **Hunger:** Sprinting, jumping, mining and healing make you hungry. A full stomach heals you, an empty one slowly hurts, and below 3.5 drumsticks you can't sprint. Hold right click to eat.
+* **Animals:** Herds of pigs and cows wander around, climb hills, swim, avoid cliffs and run away when hit. They drop meat to cook in a furnace, and look different in cold and warm biomes. Every tool has its own damage and recovery time.
 * **Line of Sight:** Blocks hidden behind other blocks can't be mined, placed or used, and new blocks have to touch an existing one.
 * **Falling Sand:** Sand drops when there is nothing under it, and replaces water it lands in.
 * **Item Drops:** Mined blocks pop out as items that fall, float in water, and fly to you when you get close. Matching items on the ground merge into one stack, and anything left behind disappears after 5 minutes.
@@ -53,6 +55,8 @@ Mine and build elements safely inside a precision-calculated interaction boundar
 | **Crouch / Drop-Through** | `S` / `Down Arrow` |
 | **Mine Voxel Element** | `Left Click` | 
 | **Place Selected Item** | `Right Click` | 
+| **Attack** | `Left Click` on an animal | 
+| **Eat** | Hold `Right Click` with food in your hand | 
 | **Throw One Item** | `Q` | 
 | **Throw Held Stack** (inventory open) | `Click` outside the window | 
 | **Open / Close Inventory** | `E` | 

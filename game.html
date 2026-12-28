@@ -27,6 +27,9 @@
     <script src="JS/falling.js" defer></script>
     <script src="JS/input.js" defer></script>
     <script src="JS/health.js" defer></script>
+    <script src="JS/hunger.js" defer></script>
+    <script src="JS/mobs.js" defer></script>
+    <script src="JS/mob_models.js" defer></script>
     <script src="JS/music.js" defer></script>
     <script src="JS/game.js" defer></script>
 </head>
@@ -36,7 +39,10 @@
         <section class="hud-container">
             <section class="status-bars">
                 <section id="hearts"></section>
-                <section id="bubbles"></section>
+                <section class="right-bars">
+                    <section id="bubbles"></section>
+                    <section id="food"></section>
+                </section>
             </section>
             <section class="hotbar-wrapper">
                 <section class="selector" id="selector"></section>

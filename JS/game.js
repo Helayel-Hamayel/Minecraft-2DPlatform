@@ -12,6 +12,8 @@ function update() {
     updatePose();
   }
   updateHealth();
+  stepsSinceAttack++;
+  updateMobs();
 
   worldTickCounter++;
   if (worldTickCounter >= WORLD_TICK) {
@@ -103,4 +105,5 @@ resize();
 generateWorld();
 spawnClouds();
 placePlayerAtSpawn();
+spawnFirstMobs();
 requestAnimationFrame(loop);
