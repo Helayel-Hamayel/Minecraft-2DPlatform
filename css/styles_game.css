@@ -435,8 +435,9 @@ canvas.player-preview {
     box-shadow: inset 1px 1px 0 #373737, inset -1px -1px 0 #ffffff;
 }
 
-/* White highlight over the hovered slot */
-.inventory-window .slot:hover::after {
+/* White highlight over the hovered slot, and over every slot in a drag */
+.inventory-window .slot:hover::after,
+.inventory-window .dragged::after {
     content: "";
     position: absolute;
     inset: 1px;

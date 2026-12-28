@@ -59,11 +59,13 @@ Mine and build elements safely inside a precision-calculated interaction boundar
 | **Place Selected Item** | `Right Click` | 
 | **Attack** | `Left Click` on an animal | 
 | **Eat** | Hold `Right Click` with food in your hand | 
-| **Throw One Item** | `Q` | 
+| **Throw One Item** | `Q`, or `Ctrl` + `Q` for the whole stack. Also works over a slot in the inventory | 
 | **Throw Held Stack** (inventory open) | `Click` outside the window | 
 | **Open / Close Inventory** | `E` | 
-| **Move Items** (inventory open) | `Left Click` or drag to move a stack, `Right Click` to take half or place one | 
-| **Quick Move** (inventory open) | `Shift` + `Click`, or `1` to `9` over a slot | 
+| **Move Items** (inventory open) | `Left Click` to move a stack, `Right Click` to take half or place one | 
+| **Spread Items** (holding a stack) | Drag with `Left Click` to split it evenly, or with `Right Click` to leave one in each slot | 
+| **Collect Items** (inventory open) | `Double Click` to gather the same item into one stack | 
+| **Quick Move** (inventory open) | `Shift` + `Click`, `Shift` + `Double Click` for every stack of that item, or `1` to `9` over a slot | 
 | **Craft** (inventory open) | `Click` the result, `Shift` + `Click` to craft as many as possible | 
 | **Use Crafting Table, Furnace or Chest** | `Right Click` on it | 
 | **Hotbar Selection** | Keys `1` through `9`, or the mouse wheel | 

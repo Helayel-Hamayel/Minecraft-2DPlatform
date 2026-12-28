@@ -66,7 +66,7 @@ window.addEventListener("wheel", (e) => {
 // Keyboard
 // L  : Swap between textures and flat colors
 // E  : Open or close the inventory
-// Q  : Throw one of the selected item
+// Q  : Throw one of the selected item, or the whole stack with Ctrl
 // 1-9: Pick a hotbar slot
 // ESC: Pause the game, or close the inventory if it is open
 const keys = {};
@@ -88,6 +88,7 @@ function toggleInventory(open, screen = "inventory", container = null) {
 }
 
 window.addEventListener("keydown", (e) => {
+  if (e.code === "KeyQ" && e.ctrlKey) e.preventDefault(); // closes some browsers
   if (health.isDead) return;
 
   if (e.code === "KeyE" && !e.repeat && !isPaused) {
@@ -101,12 +102,13 @@ window.addEventListener("keydown", (e) => {
 
   if (isInventoryOpen) {
     if (e.code === "Escape") toggleInventory(false);
+    if (e.code === "KeyQ" && !e.repeat) throwHovered(e.ctrlKey);
     if (hotbarIndex !== -1 && !e.repeat) swapHoveredWithHotbar(hotbarIndex);
     return;
   }
 
   keys[e.code] = true;
-  if (e.code === "KeyQ" && !e.repeat && !isPaused) throwActiveItem();
+  if (e.code === "KeyQ" && !e.repeat && !isPaused) throwFromSlot(activeSlotIndex, e.ctrlKey);
   if (hotbarIndex !== -1) selectSlot(hotbarIndex);
 
   if (e.code === "KeyL") settings.lowLagMode = !settings.lowLagMode;

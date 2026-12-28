@@ -86,7 +86,7 @@ function craftAll() {
   while (recipe && findRecipe() === recipe) {
     const result = createItem(recipe.result, recipe.count);
     if (!canFitStack(result)) return;
-    addItem(result);
+    storeInSlots(result, RIGHT_TO_LEFT);
     useIngredients();
   }
 }
