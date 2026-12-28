@@ -15,6 +15,7 @@ A lightweight, browser-based 2D recreation of Minecraft built from scratch using
 * **Health:** 10 hearts, with fall damage from more than 5 blocks up and drowning after 15 seconds under water. When you die, everything you carry drops where it happened.
 * **Hunger:** Sprinting, jumping, mining and healing make you hungry. A full stomach heals you, an empty one slowly hurts, and below 3.5 drumsticks you can't sprint. Hold right click to eat.
 * **Animals:** Herds of pigs and cows wander around, climb hills, swim, avoid cliffs and run away when hit. They drop meat to cook in a furnace, and look different in cold and warm biomes. Every tool has its own damage and recovery time.
+* **Fog:** Underground is black until you get there. Digging shows the open space around you and one block into the walls, and places you leave behind turn darker.
 * **Line of Sight:** Blocks hidden behind other blocks can't be mined, placed or used, and new blocks have to touch an existing one.
 * **Falling Sand:** Sand drops when there is nothing under it, and replaces water it lands in.
 * **Item Drops:** Mined blocks pop out as items that fall, float in water, and fly to you when you get close. Matching items on the ground merge into one stack, and anything left behind disappears after 5 minutes.

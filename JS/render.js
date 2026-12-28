@@ -69,7 +69,7 @@ function drawWorld({ startCol, endCol, startRow, endRow }) {
   for (let col = startCol; col <= endCol; col++) {
     for (let row = startRow; row <= endRow; row++) {
       const id = world[col][row];
-      if (id === BLOCKS.AIR) continue;
+      if (id === BLOCKS.AIR || isHidden(col, row)) continue;
 
       const type = getBlockType(id);
       drawBlock(type, col, row);
@@ -297,6 +297,7 @@ function render(blend = 1) {
   drawFallingBlocks(blend);
   drawMobs(blend);
   drawDrops(blend);
+  drawFog(cells);
   drawPlayer();
   drawParticles(blend);
   drawWorldBorder(cells);

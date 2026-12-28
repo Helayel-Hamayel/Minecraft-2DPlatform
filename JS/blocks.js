@@ -12,6 +12,7 @@
 // noDropWith : tool that destroys it without dropping anything
 // platform : you can walk through it and stand on top of it
 // liquid   : you can swim in it
+// seeThrough : solid, but you can look through it
 // falls    : drops down when there is nothing under it
 // unbreakable : can't be mined
 // particlesFrom : block to take the breaking particles from, if not itself
@@ -77,7 +78,7 @@ const BLOCK_TYPES = {
     container: "chest",
     use: (target) => useContainer(target),
   },
-  GLASS: { id: 21, texture: "glass.png", color: "#cfeff5", hardness: 0.3 },
+  GLASS: { id: 21, texture: "glass.png", color: "#cfeff5", hardness: 0.3, seeThrough: true },
 };
 
 const BLOCKS = {}; // name to id, like BLOCKS.DIRT

@@ -24,7 +24,7 @@ function isLineClear(endX, endY, target) {
 
   while (col !== target.col || row !== target.row) {
     // Trees the player is standing in don't block the view
-    const isBlocked = world[col] && !isReplaceable(world[col][row]) && !overlapsPlayer({ col, row });
+    const isBlocked = world[col] && !isReplaceable(world[col][row]) && !isTreeAroundPlayer(col, row);
     if (isBlocked || Math.min(nextCol, nextRow) > 1) return false;
 
     if (nextCol < nextRow) {
@@ -36,6 +36,10 @@ function isLineClear(endX, endY, target) {
     }
   }
   return true;
+}
+
+function isTreeAroundPlayer(col, row) {
+  return isPlatform(col, row) && overlapsPlayer({ col, row });
 }
 
 // The player can see a block if they can see its middle or any of its sides

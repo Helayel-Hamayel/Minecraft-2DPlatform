@@ -19,9 +19,11 @@ function update() {
   if (worldTickCounter >= WORLD_TICK) {
     updateWater();
     startFalling();
+    updateFog();
     worldTickCounter = 0;
   }
   updateFallingBlocks();
+  fadeFog();
 
   updateClouds();
   updateContainers();
@@ -106,4 +108,5 @@ generateWorld();
 spawnClouds();
 placePlayerAtSpawn();
 spawnFirstMobs();
+startFog();
 requestAnimationFrame(loop);
