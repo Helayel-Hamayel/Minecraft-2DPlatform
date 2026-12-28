@@ -176,21 +176,25 @@ function getHalf(points, i) {
   return points >= i * 2 + 2 ? "full" : points === i * 2 + 1 ? "half" : "";
 }
 
-// Random offsets in pixels, or null to stand still
+const WAVE_TICKS = MAX_HEALTH + 5; // from the start of one wave to the next
+
+// getOffset gives the pixels to move each picture by
 function moveRow(row, getOffset) {
-  for (const picture of row.children) {
-    picture.style.transform = getOffset ? `translateY(${getOffset()}px)` : "";
-  }
+  [...row.children].forEach((picture, i) => {
+    picture.style.transform = `translateY(${getOffset(i)}px)`;
+  });
 }
 
-// Same as in Minecraft: the hearts tremble all the time once only two are left, and the
-// drumsticks jump when saturation is used up, more often the hungrier you are
+// The hearts tremble all the time once only two are left, and jump up one after another
+// while healing. The drumsticks jump when saturation is used up, more often the hungrier
+// you are. Same as in Minecraft, but there the wave needs the Regeneration effect
 function jiggleBars(points) {
   if (bars.steps % STEPS_PER_TICK !== 0) return;
   const tick = bars.steps / STEPS_PER_TICK;
   const isHungry = hunger.saturation === 0 && tick % (hunger.food * 3 + 1) === 0;
-  moveRow(heartsRow, points <= 4 && (() => Math.floor(Math.random() * 2)));
-  moveRow(foodRow, isHungry && (() => Math.floor(Math.random() * 3) - 1));
+  const waveHeart = isHealing() ? tick % WAVE_TICKS : -1;
+  moveRow(heartsRow, (i) => (points <= 4 ? Math.floor(Math.random() * 2) : 0) - (i === waveHeart ? 2 : 0));
+  moveRow(foodRow, () => (isHungry ? Math.floor(Math.random() * 3) - 1 : 0));
 }
 
 // Getting hurt makes the hearts flash, together with the ones you just lost

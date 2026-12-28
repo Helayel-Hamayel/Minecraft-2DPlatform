@@ -51,6 +51,10 @@ function updateExhaustion() {
 
 //--------------------------------------------
 // A full stomach heals, an empty one hurts
+function isHealing() {
+  return !health.isDead && health.points < MAX_HEALTH && hunger.food >= MIN_FOOD_TO_HEAL;
+}
+
 function updateHealing() {
   const isHurt = health.points < MAX_HEALTH;
   const isFull = hunger.food === MAX_FOOD && hunger.saturation > 0;
