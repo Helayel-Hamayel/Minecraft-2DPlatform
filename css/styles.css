@@ -118,22 +118,26 @@ footer p {
 
 .SplashText {
     color: #ffff00;
-    font-size: calc(7 * var(--px));
+    font-size: calc(10 * var(--px));
     white-space: nowrap;
     position: absolute;
-    left: 89%; /* in the empty corner next to "2D PLATFORM" */
-    top: 68%;
-    transform-origin: left center;
-    text-shadow: var(--px) var(--px) 0 #3f3f00;
+    /* Over the end of the title, like in Minecraft */
+    left: 90%;
+    top: 39%;
+    /* The dark edge keeps it readable on top of the yellow letters */
+    text-shadow:
+        var(--px) var(--px) 0 #3f3f00,
+        0 0 calc(1.5 * var(--px)) #000,
+        0 0 calc(1.5 * var(--px)) #000;
     animation: minecraftBounce 0.5s ease-in-out infinite alternate;
 }
 
 @keyframes minecraftBounce {
     0% {
-        transform: rotate(-15deg) scale(1);
+        transform: translate(-50%, -50%) rotate(-20deg) scale(1);
     }
     100% {
-        transform: rotate(-15deg) scale(1.08); /* Slightly pops out */
+        transform: translate(-50%, -50%) rotate(-20deg) scale(1.06); /* Slightly pops out */
     }
 }
 
