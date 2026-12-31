@@ -20,15 +20,17 @@ function canCaneStay(col, row) {
   return isGoodGround && isWaterNear(col, row + 1);
 }
 
-function growSugarCane() {
+// Cacti grow the same way, up to the same height
+function growTallPlants() {
   const { firstCol, lastCol } = getActiveCols();
   for (let col = firstCol; col <= lastCol; col++) {
     for (let row = 1; row < GRID_HEIGHT; row++) {
       // Only the top piece grows
-      if (world[col][row] !== BLOCKS.SUGAR_CANE || world[col][row - 1] !== BLOCKS.AIR) continue;
+      const id = world[col][row];
+      if ((id !== BLOCKS.SUGAR_CANE && id !== BLOCKS.CACTUS) || world[col][row - 1] !== BLOCKS.AIR) continue;
       let height = 1;
-      while (world[col][row + height] === BLOCKS.SUGAR_CANE) height++;
-      if (height < MAX_CANE_HEIGHT && Math.random() < 1 / CANE_GROW_TICKS) world[col][row - 1] = BLOCKS.SUGAR_CANE;
+      while (world[col][row + height] === id) height++;
+      if (height < MAX_CANE_HEIGHT && Math.random() < 1 / CANE_GROW_TICKS) world[col][row - 1] = id;
     }
   }
 }

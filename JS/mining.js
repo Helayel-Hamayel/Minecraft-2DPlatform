@@ -104,9 +104,11 @@ function mineBlock(target) {
   }
 
   // Start over when the mouse moves to another block or the held item changes
-  if (mouse.targetCol !== col || mouse.targetRow !== row || miningItem !== item) {
+  const isWall = Boolean(target.isWall); // the background instead of the block
+  if (mouse.targetCol !== col || mouse.targetRow !== row || mouse.isTargetWall !== isWall || miningItem !== item) {
     mouse.targetCol = col;
     mouse.targetRow = row;
+    mouse.isTargetWall = isWall;
     miningItem = item;
     mouse.breakProgress = 0;
   }
@@ -119,15 +121,20 @@ function mineBlock(target) {
   const tool = getToolType(item);
   const isDestroyed = tool !== null && type.noDropWith === tool;
   if (type.drop && canHarvest(type, item) && !isDestroyed) {
-    const [least, most] = type.dropCount || [1, 1];
-    dropFromBlock(createItem(type.drop, randomCount(least, most)), col, row);
+    const count = randomCount(...(type.dropCount || [1, 1]));
+    if (count > 0) dropFromBlock(createItem(type.drop, count), col, row);
   }
 
   if (type.bonusDrop && !isDestroyed && Math.random() < type.bonusDrop.chance) dropFromBlock(createItem(type.bonusDrop.id), col, row);
 
-  spillContainer(col, row);
   spawnBreakParticles(target);
-  world[col][row] = BLOCKS.AIR;
+  if (isWall) {
+    removeWall(col, row);
+  } else {
+    spillContainer(col, row);
+    world[col][row] = BLOCKS.AIR;
+    noteBlockMined(target, tool);
+  }
   mouse.breakProgress = 0;
   miningDelay = NEXT_BLOCK_DELAY;
   addExhaustion(0.005);
@@ -166,8 +173,9 @@ function hasNeighborBlock({ col, row }) {
 
 // Is there something to attach this block to?
 function hasSupport(item, target) {
-  const { canStay } = getBlockType(item.blockId);
-  if (canStay) return target.id === BLOCKS.AIR && canStay(target.col, target.row);
+  const { canStay, bedSide } = getBlockType(item.blockId);
+  if (bedSide) return getBedCells(target) !== null;
+  if (canStay) return (target.id === BLOCKS.AIR || canPlaceInto(target.id)) && target.id !== BLOCKS.WATER && canStay(target.col, target.row);
   return hasNeighborBlock(target);
 }
 
@@ -176,12 +184,24 @@ function isInTheWay(item, target) {
   return !getBlockType(item.blockId).passable && (overlapsPlayer(target) || overlapsMob(target));
 }
 
+// Where the blocks of an item go, as [col, row, block id]. Only a bed is more than one
+function getPlacedCells(item, target) {
+  if (getBlockType(item.blockId).bedSide) return getBedCells(target);
+  return [[target.col, target.row, item.blockId]];
+}
+
+// Can the item in the hand go here?
+function canPlaceHeld(target) {
+  const item = getActiveItem();
+  return Boolean(item) && item.blockId !== null && item.blockId !== target.id && hasSupport(item, target);
+}
+
 function placeBlock(target) {
   const item = getActiveItem();
   if (!item || item.blockId === null) return;
   if (!hasSupport(item, target) || isInTheWay(item, target)) return;
 
-  world[target.col][target.row] = item.blockId;
+  for (const [col, row, id] of getPlacedCells(item, target)) world[col][row] = id;
   const { container } = getBlockType(item.blockId);
   if (container) createContainer(container, target.col, target.row);
   useActiveItem();
@@ -193,9 +213,15 @@ function updateMining() {
   if (!mouse.isLeftClicked) miningDelay = 0;
 
   const target = getMouseBlock();
-  // An animal in front of the block gets hit instead
-  if (!target || !target.inReach || isEating() || isPullingBow() || getMouseMob()) {
+  // An animal in front of the block gets hit instead, or sheared
+  const mob = getMouseMob();
+  if (mob && mouse.isRightClicked && !isBuildingWalls() && shearSheep(mob)) mouse.isRightClicked = false;
+  if (!target || !target.inReach || isEating() || isPullingBow() || (mob && !isBuildingWalls())) {
     mouse.breakProgress = 0;
+    return;
+  }
+  if (isBuildingWalls()) {
+    updateWallBuilding(target);
     return;
   }
 
@@ -203,5 +229,5 @@ function updateMining() {
 
   if (mouse.isLeftClicked && !target.type.unbreakable) mineBlock(target);
   else if (mouse.isRightClicked && target.type.use) target.type.use(target);
-  else if (mouse.isRightClicked && isReplaceable(target.id)) placeBlock(target);
+  else if (mouse.isRightClicked && canPlaceInto(target.id)) placeBlock(target);
 }

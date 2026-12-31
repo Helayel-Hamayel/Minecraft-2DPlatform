@@ -60,6 +60,17 @@ function drawBlock(type, col, row, target = ctx) {
 
   if (usesTexture(type)) {
     target.drawImage(type.image, x, y, BLOCK_SIZE, BLOCK_SIZE);
+  } else if (type.bedSide) {
+    target.fillStyle = "#8a5a33";
+    target.fillRect(x, y + 22, BLOCK_SIZE, 5);
+    target.fillStyle = type.color;
+    target.fillRect(x, y + 14, BLOCK_SIZE, 8);
+  } else if (type.passable && type !== BLOCK_TYPES.SUGAR_CANE) {
+    // Plants: a stem with the color on top
+    target.fillStyle = "#4f8a2f";
+    target.fillRect(x + 14, y + 16, 4, 16);
+    target.fillStyle = type.color;
+    target.fillRect(x + 10, y + 12, 12, 10);
   } else if (type === BLOCK_TYPES.SUGAR_CANE) {
     // Stalks, so it doesn't look like a solid block
     target.fillStyle = type.color;
@@ -85,7 +96,7 @@ function drawWorld({ startCol, endCol, startRow, endRow }) {
       drawBlock(type, col, row);
 
       // A thin outline helps to tell flat colors apart
-      const hasOutline = id !== BLOCKS.LEAVES && id !== BLOCKS.WATER && !getBlockType(id).passable;
+      const hasOutline = id !== BLOCKS.WATER && !getBlockType(id).isLeaves && !getBlockType(id).passable && id !== BLOCKS.CACTUS;
       if (hasOutline && !usesTexture(type)) {
         ctx.strokeRect(col * BLOCK_SIZE, row * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
       }
@@ -102,16 +113,6 @@ function drawFallingBlocks(blend) {
 
 //--------------------------------------------
 // Clouds and player
-function drawClouds() {
-  ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
-  for (const cloud of clouds) {
-    if (cloud.x + cloud.width <= camera.x || cloud.x >= camera.x + camera.width) continue;
-    ctx.beginPath();
-    ctx.roundRect(cloud.x, getCloudY(cloud), cloud.width, cloud.height, 6);
-    ctx.fill();
-  }
-}
-
 // Three colored boxes, for flat color mode and in case the skin is missing
 function drawBlockyPlayer(target, x, y, width, height) {
   PLAYER_PIXELS.forEach((color, i) => {
@@ -128,6 +129,10 @@ playerCanvas.width = player.width + PLAYER_MARGIN * 2;
 playerCanvas.height = player.height + PLAYER_MARGIN * 2;
 
 function drawPlayer() {
+  if (isSleeping()) {
+    drawSleepingPlayer();
+    return;
+  }
   const left = Math.floor(player.x) - PLAYER_MARGIN;
   const top = Math.floor(getStandingY() + pose.feetOffset) - PLAYER_MARGIN;
   playerCtx.clearRect(0, 0, playerCanvas.width, playerCanvas.height);
@@ -256,18 +261,21 @@ function drawPlacePreview(target, x, y) {
 
   ctx.save();
   ctx.globalAlpha = 0.5;
-  drawBlock(getBlockType(item.blockId), target.col, target.row);
+  const cells = getPlacedCells(item, target);
+  for (const [col, row, id] of cells) drawBlock(getBlockType(id), col, row);
   ctx.restore();
-  drawOutline(x, y, "rgba(255, 255, 255, 0.8)");
+  for (const [col, row] of cells) drawOutline(col * BLOCK_SIZE, row * BLOCK_SIZE, "rgba(255, 255, 255, 0.8)");
 }
 
 function drawTargetBlock() {
   const target = getMouseBlock();
-  if (!target || !target.inReach || getMouseMob()) return;
+  if (!target || !target.inReach || (getMouseMob() && !isBuildingWalls())) return;
 
   const x = target.col * BLOCK_SIZE;
   const y = target.row * BLOCK_SIZE;
-  if (isReplaceable(target.id)) {
+  if (isBuildingWalls()) {
+    drawTargetWall(target, x, y);
+  } else if (isReplaceable(target.id) || (canPlaceInto(target.id) && canPlaceHeld(target))) {
     drawPlacePreview(target, x, y);
   } else {
     if (mouse.breakProgress > 0) drawCracks(x, y);
@@ -293,7 +301,6 @@ function render(blend = 1) {
 
   ctx.save();
   ctx.translate(-Math.round(camera.x * zoom) / zoom, -Math.round(camera.y * zoom) / zoom);
-  drawClouds();
   drawWorld(cells);
   drawFallingBlocks(blend);
   drawMobs(blend);
@@ -302,6 +309,7 @@ function render(blend = 1) {
   drawPlayer();
   drawParticles(blend);
   drawFog(cells); // and the darkness, over everything
+  drawSky(); // last, because the darkness is not for the sky
   drawParticles(blend, true);
   drawPuffs();
   drawTargetBlock();

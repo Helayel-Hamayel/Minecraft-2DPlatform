@@ -142,6 +142,7 @@ const BURN_STEPS = 60; // half a heart per second
 
 // Any roof helps, also the leaves of a tree. Glass doesn't
 function isInSunlight(mob) {
+  if (!isDaytime()) return false;
   const col = Math.floor((mob.x + mob.width / 2) / BLOCK_SIZE);
   for (let row = Math.floor(mob.y / BLOCK_SIZE); row >= 0; row--) {
     const id = world[col][row];
@@ -177,11 +178,11 @@ function updateMonster(mob) {
 }
 
 //--------------------------------------------
-// Spawning in the dark
-// Only where there is no light at all, out of sight, and not too far away
+// Spawning in the dark: in caves all day, and at night also outside.
+// Only out of sight, and not too far away
 const MONSTER_SPAWN_STEPS = 3 * 60;
 const MONSTER_SPAWN_TRIES = 40;
-const MAX_MONSTERS = 5;
+const MAX_MONSTERS = 5; // in caves, and as many again outside at night
 const DARK_MONSTERS = ["zombie", "skeleton", "creeper"]; // all of them are just as common
 const MONSTER_COLS = 48; // how far from the player they show up
 const MONSTER_ROWS = 34;
@@ -197,11 +198,19 @@ function isMonster(mob) {
   return Boolean(MOB_TYPES[mob.kind].isMonster);
 }
 
+// Same rules as in Minecraft. Any lamp keeps them away, and the brighter the sky, the fewer show up
+function isDarkEnough(col, row) {
+  if (!hasLight(col, row)) return false;
+  const i = getLightIndex(col, row);
+  if (light.block[i] > 0 || light.sky[i] > Math.random() * 32) return false;
+  return getSkyLevel(i) <= Math.floor(Math.random() * 8);
+}
+
 // row is where the feet go
 function canSpawnMonster(kind, col, row) {
-  if (!isInsideWorld(col, row + 1) || !isSolidBlock(world[col][row + 1])) return false;
+  if (!isInsideWorld(col, row + 1) || !isSolidBlock(world[col][row + 1]) || world[col][row + 1] === BLOCKS.CACTUS) return false;
   const mob = createMob(kind, (col + 0.5) * BLOCK_SIZE, (row + 1) * BLOCK_SIZE);
-  return getLightLevel(col, row) === 0 && !isMobInWater(mob) && !isMobInWall(mob.x, mob.y, mob);
+  return isDarkEnough(col, row) && !isMobInWater(mob) && !isMobInWall(mob.x, mob.y, mob);
 }
 
 function isOnScreen(col, row) {
@@ -216,8 +225,33 @@ function spawnMonster(kind, col, row) {
   return mob;
 }
 
+function isOutside(mob) {
+  const col = Math.floor((mob.x + mob.width / 2) / BLOCK_SIZE);
+  const row = Math.floor(mob.y / BLOCK_SIZE);
+  return hasLight(col, row) && light.sky[getLightIndex(col, row)] === MAX_LIGHT;
+}
+
+// Down to the first solid ground, through leaves and trunks
+function getOutsideRow(col) {
+  let row = 0;
+  while (row < GRID_HEIGHT - 1 && !isSolidBlock(world[col][row + 1])) row++;
+  return row;
+}
+
+function spawnOutside() {
+  if (mobs.filter((mob) => isMonster(mob) && isOutside(mob)).length >= MAX_MONSTERS) return;
+  const kind = DARK_MONSTERS[Math.floor(Math.random() * DARK_MONSTERS.length)];
+  for (let i = 0; i < MONSTER_SPAWN_TRIES; i++) {
+    const col = getPlayerCol() + Math.round(randomBetween(-MONSTER_COLS, MONSTER_COLS));
+    const row = getOutsideRow(col);
+    if (isOnScreen(col, row) || !canSpawnMonster(kind, col, row)) continue;
+    spawnMonster(kind, col, row);
+    return;
+  }
+}
+
 function spawnInTheDark() {
-  if (mobs.filter(isMonster).length >= MAX_MONSTERS) return;
+  if (mobs.filter((mob) => isMonster(mob) && !isOutside(mob)).length >= MAX_MONSTERS) return;
   const kind = DARK_MONSTERS[Math.floor(Math.random() * DARK_MONSTERS.length)];
   for (let i = 0; i < MONSTER_SPAWN_TRIES; i++) {
     const col = getPlayerCol() + Math.round(randomBetween(-MONSTER_COLS, MONSTER_COLS));
@@ -244,7 +278,9 @@ function updateMonsterSpawning() {
   if (monsterTimer < MONSTER_SPAWN_STEPS) return;
   monsterTimer = 0;
   removeFarMonsters();
-  if (!health.isDead) spawnInTheDark();
+  if (health.isDead) return;
+  spawnInTheDark();
+  if (!isDaytime()) spawnOutside();
 }
 
 //--------------------------------------------

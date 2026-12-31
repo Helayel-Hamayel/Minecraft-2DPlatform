@@ -1,0 +1,137 @@
+/* The advancement tree and the pop-ups, sizes are in Minecraft pixels */
+#advancements {
+    display: none;
+    position: fixed;
+    inset: 0;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 10003;
+}
+
+#advancements.active {
+    display: flex;
+}
+
+.tree-window {
+    zoom: var(--gui);
+    --px: 1px;
+    position: relative;
+    color: white;
+    border: 2px solid #c6c6c6;
+    outline: 1px solid black;
+}
+
+.tree-title {
+    display: flex;
+    align-items: center;
+    height: 14px;
+    padding: 0 5px;
+    color: #404040;
+    background: #c6c6c6;
+}
+
+.tree-title span {
+    color: #404040;
+}
+
+.tree-title span:first-child {
+    flex: 1;
+}
+
+.tree-title a {
+    padding: 0 2px 0 10px;
+    text-decoration: none;
+    color: #252525;
+}
+
+.tree-area {
+    position: relative;
+}
+
+#advancementTree {
+    display: block;
+    width: 320px;
+    height: 220px;
+    background: none;
+    image-rendering: pixelated;
+}
+
+#advancementTip {
+    display: none;
+    position: absolute;
+    flex-direction: column;
+    gap: 3px;
+    width: 128px;
+    padding: 5px;
+    line-height: 1.3;
+    background: rgba(16, 0, 16, 0.94);
+    border: 1px solid #3b1a7a;
+    border-radius: 2px;
+    pointer-events: none;
+}
+
+#advancementTip.active {
+    display: flex;
+}
+
+.tip-text {
+    color: #c0c0c0;
+}
+
+.tip-done {
+    color: #55ff55;
+}
+
+.tip-progress {
+    color: #fff555;
+}
+
+/* The pop-up */
+#toast {
+    zoom: var(--gui);
+    --px: 1px;
+    position: fixed;
+    top: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 160px;
+    height: 32px;
+    padding: 0 8px;
+    color: white;
+    background: url('../assets/images/ui/toast.png') 0 0 / 160px 32px;
+    image-rendering: pixelated;
+    transform: translateX(105%);
+    transition: transform 0.6s;
+    pointer-events: none;
+    z-index: 10002;
+}
+
+#toast.active {
+    transform: none;
+}
+
+#toastIcon {
+    margin: 0;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    background: none;
+    image-rendering: pixelated;
+}
+
+#toast section {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+#toastTitle {
+    color: #ffff55;
+}
+
+#toast.challenge #toastTitle {
+    color: #ff88ff;
+}

@@ -124,6 +124,7 @@ function updateEating() {
   hunger.food = Math.min(MAX_FOOD, hunger.food + food.points);
   hunger.saturation = Math.min(hunger.food, hunger.saturation + food.saturation);
   if (food.sickChance && Math.random() < food.sickChance) hunger.sickSteps = SICK_STEPS;
+  noteMeal(item.id);
   useActiveItem();
   stopEating();
 }

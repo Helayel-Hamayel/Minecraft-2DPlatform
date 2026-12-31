@@ -10,6 +10,8 @@ let craftingSize = 2; // 2 in the inventory, 3 at a crafting table
 // Each letter in the pattern is an item id from the key, and a space is an empty slot.
 // A recipe works anywhere in the grid, and mirrored too.
 const RECIPES = [
+  { pattern: ["W"], key: { W: "spruce_log" }, result: "spruce_planks", count: 4 }, // before the one for any log
+  { pattern: ["SS", "SS"], key: { S: "sand" }, result: "sandstone", count: 1 },
   { pattern: ["W"], key: { W: "wood" }, result: "planks", count: 4 },
   { pattern: ["P", "P"], key: { P: "planks" }, result: "stick", count: 4 },
   { pattern: ["PP", "PP"], key: { P: "planks" }, result: "crafting_table", count: 1 },
@@ -18,6 +20,9 @@ const RECIPES = [
   { pattern: ["C", "S"], key: { C: "coal", S: "stick" }, result: "torch", count: 4 },
   { pattern: ["C", "S"], key: { C: "charcoal", S: "stick" }, result: "torch", count: 4 },
   { pattern: [" ST", "S T", " ST"], key: { S: "stick", T: "string" }, result: "bow", count: 1 },
+  { pattern: [" I", "I "], key: { I: "iron_ingot" }, result: "shears", count: 1 },
+  { pattern: ["SS", "SS"], key: { S: "string" }, result: "wool", count: 1 },
+  { pattern: ["WWW", "PPP"], key: { W: "wool", P: "planks" }, result: "bed", count: 1 },
   { pattern: ["SSS"], key: { S: "sugar_cane" }, result: "paper", count: 3 },
   { pattern: [" I ", "IRI", " I "], key: { I: "iron_ingot", R: "redstone" }, result: "compass", count: 1 },
   { pattern: ["PPP", "PCP", "PPP"], key: { P: "paper", C: "compass" }, result: "map", count: 1 },
@@ -49,11 +54,20 @@ function getGridShape() {
     .map((row) => row.slice(usedCols[0], usedCols[usedCols.length - 1] + 1));
 }
 
+// The exact item, or another one from the same group
+function isWantedItem(id, wantedId) {
+  return id === wantedId || (id !== null && ITEMS[id].group === wantedId);
+}
+
+function fitsPattern(shape, wanted) {
+  if (shape.length !== wanted.length || shape.length === 0 || shape[0].length !== wanted[0].length) return false;
+  return shape.every((row, y) => row.every((id, x) => isWantedItem(id, wanted[y][x])));
+}
+
 function matchesRecipe(shape, recipe) {
   const wanted = recipe.pattern.map((row) => [...row].map((letter) => recipe.key[letter] || null));
   const mirrored = wanted.map((row) => [...row].reverse());
-  const current = JSON.stringify(shape);
-  return current === JSON.stringify(wanted) || current === JSON.stringify(mirrored);
+  return fitsPattern(shape, wanted) || fitsPattern(shape, mirrored);
 }
 
 function findRecipe() {

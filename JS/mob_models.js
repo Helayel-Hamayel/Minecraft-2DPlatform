@@ -24,7 +24,17 @@ const COW_UDDER = { from: [52, 1], size: [1, 6], at: [-10, 12], turned: true };
 const COW_FACE = { from: [0, 6], size: [6, 8], at: [0, -4] };
 const COW_LEGS = { y: 12, back: -7, front: 6, from: [0, 20], size: [4, 12] };
 
+// The wool is a second texture around it, and the face looks out
+const SHEEP_BODY = { from: [28, 14], size: [6, 16], at: [-8, 4], turned: true };
+const SHEEP_LEGS = { y: 10, back: -7, front: 5, from: [0, 20], size: [4, 12] };
+const SHEEP_WOOL = {
+  body: { ...SHEEP_BODY, grow: 1.75 },
+  head: { from: [0, 6], size: [6, 6], at: [-2, -4], grow: 0.6 },
+  legs: { ...SHEEP_LEGS, size: [4, 6], grow: 0.5 },
+};
+
 const MOB_MODELS = {
+  sheep: { body: [SHEEP_BODY], neck: [8, 4], head: [{ from: [0, 8], size: [8, 6], at: [-2, -4] }], legs: SHEEP_LEGS, wool: SHEEP_WOOL },
   pig_temperate: { body: [PIG_BODY], neck: [6, 4], head: PIG_HEAD, legs: PIG_LEGS },
   pig_warm: { body: [PIG_BODY], neck: [6, 4], head: PIG_HEAD, legs: PIG_LEGS },
   pig_cold: { body: [PIG_BODY, { ...PIG_BODY, from: [28, 40], grow: 0.5 }], neck: [6, 4], head: PIG_HEAD, legs: PIG_LEGS },
@@ -62,15 +72,22 @@ const MOB_MODELS = {
 };
 
 // Like in Minecraft, the biome decides how they look
-const MOB_CLIMATES = { Meadow: "temperate", Desert: "warm", Snow: "cold" };
-const MOB_CLIMATE = MOB_CLIMATES[SELECTED_BIOME] || "temperate";
+const MOB_CLIMATES = ["temperate", "warm", "cold"];
+
+// Monsters and sheep look the same everywhere
+function getMobLook({ kind, climate }) {
+  return MOB_TYPES[kind].isMonster || MOB_MODELS[kind] ? kind : `${kind}_${climate}`;
+}
 
 const mobImages = {};
 for (const kind of Object.keys(MOB_TYPES)) {
-  // Monsters look the same everywhere
-  const image = getPicture(MOB_TYPES[kind].isMonster ? `monsters/${kind}.png` : `mobs/${kind}_${MOB_CLIMATE}.png`);
-  mobImages[kind] = { image, dark: createDarkCopy(image) };
+  for (const look of new Set(MOB_CLIMATES.map((climate) => getMobLook({ kind, climate })))) {
+    const image = getPicture(`${MOB_TYPES[kind].isMonster ? "monsters" : "mobs"}/${look}.png`);
+    mobImages[look] = { image, dark: createDarkCopy(image) };
+  }
 }
+const woolImage = getPicture("mobs/sheep_wool.png");
+const woolImages = { image: woolImage, dark: createDarkCopy(woolImage) };
 
 //--------------------------------------------
 // Parts
@@ -87,29 +104,36 @@ function drawMobPart(target, image, { from, size, at, turned, grow = 0 }) {
   target.restore();
 }
 
-function drawMobLeg(target, image, { y, from, size }, x, angle) {
+function drawMobLeg(target, image, { y, from, size, grow }, x, angle) {
   target.save();
   target.translate(x, y);
   target.rotate(angle);
-  drawMobPart(target, image, { from, size, at: [-size[0] / 2, 0] });
+  drawMobPart(target, image, { from, size, at: [-size[0] / 2, 0], grow });
   target.restore();
 }
 
 // The far legs swing against the near ones
 function drawMobModel(target, mob, { image, dark }) {
-  const { body, neck, head, legs } = MOB_MODELS[`${mob.kind}_${MOB_CLIMATE}`];
+  const { body, neck, head, legs, wool } = MOB_MODELS[getMobLook(mob)];
+  const hasWool = wool && !mob.isSheared && isPictureReady(woolImages.image);
   const swing = Math.cos(mob.walkCycle) * mob.walkAmount * 0.45;
 
-  drawMobLeg(target, dark, legs, legs.back, -swing);
-  drawMobLeg(target, dark, legs, legs.front, swing);
-  drawMobLeg(target, image, legs, legs.back, swing);
-  drawMobLeg(target, image, legs, legs.front, -swing);
+  const drawLeg = (picture, woolPicture, x, angle) => {
+    drawMobLeg(target, picture, legs, x, angle);
+    if (hasWool) drawMobLeg(target, woolPicture, wool.legs, x, angle);
+  };
+  drawLeg(dark, woolImages.dark, legs.back, -swing);
+  drawLeg(dark, woolImages.dark, legs.front, swing);
+  drawLeg(image, woolImages.image, legs.back, swing);
+  drawLeg(image, woolImages.image, legs.front, -swing);
   for (const part of body) drawMobPart(target, image, part);
+  if (hasWool) drawMobPart(target, woolImages.image, wool.body);
 
   target.save();
-  target.translate(...neck);
+  target.translate(neck[0], neck[1] + getGrazing(mob) * 8);
   target.rotate(mob.lookAngle);
   for (const part of head) drawMobPart(target, image, part);
+  if (hasWool) drawMobPart(target, woolImages.image, wool.head);
   target.restore();
 }
 
@@ -203,7 +227,7 @@ function drawSpawnerMob(x, y, target) {
 }
 
 // Colored boxes, for flat color mode and in case the texture is missing
-const MOB_COLORS = { pig: ["#f0a5a2", "#d97f7c"], cow: ["#443626", "#b0b0b0"], zombie: ["#4c7a35", "#00a3a3", "#463ba4"], skeleton: ["#c9c9c9", "#a5a5a5", "#b8b8b8"], creeper: ["#4fc23f", "#3f9e33", "#4fc23f"] };
+const MOB_COLORS = { pig: ["#f0a5a2", "#d97f7c"], cow: ["#443626", "#b0b0b0"], sheep: ["#e9ecec", "#c49a7c"], zombie: ["#4c7a35", "#00a3a3", "#463ba4"], skeleton: ["#c9c9c9", "#a5a5a5", "#b8b8b8"], creeper: ["#4fc23f", "#3f9e33", "#4fc23f"] };
 
 function drawBlockyMob(target, mob) {
   if (isMonster(mob)) {
@@ -220,7 +244,7 @@ function drawBlockyMob(target, mob) {
 
   const [color, detail] = MOB_COLORS[mob.kind];
   const height = mob.height / MOB_SCALE;
-  target.fillStyle = color;
+  target.fillStyle = mob.isSheared ? detail : color;
   target.fillRect(-8, 2, 16, height - 8);
   target.fillRect(-8, height - 6, 4, 6);
   target.fillRect(4, height - 6, 4, 6);
@@ -247,7 +271,7 @@ function drawMob(mob, blend) {
   mobCtx.imageSmoothingEnabled = false;
   mobCtx.translate(mobCanvas.width / 2, MOB_MARGIN);
   mobCtx.scale(mob.facing * MOB_SCALE, MOB_SCALE);
-  const pictures = mobImages[mob.kind];
+  const pictures = mobImages[getMobLook(mob)];
   if (settings.lowLagMode || !isPictureReady(pictures.image)) drawBlockyMob(mobCtx, mob);
   else if (isMonster(mob)) MONSTER_DRAWERS[mob.kind](mobCtx, mob, pictures);
   else drawMobModel(mobCtx, mob, pictures);

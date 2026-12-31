@@ -3,24 +3,23 @@
 // Every column is worked out from its position and one random number for the whole world.
 // That is why the land can go on forever in both directions, and still fits together.
 
-const urlParams = new URLSearchParams(window.location.search);
-const SELECTED_BIOME = urlParams.get("biome") || "Meadow";
+// saves.js knows which world is open. While you are still picking one it doesn't matter
+const START_BIOME = currentWorld ? currentWorld.biome : "Meadow";
 
 const SURFACE_ROW = 40; // average ground level, everything above is sky
 const SEA_ROW = 46; // valleys deeper than this are lakes
 const GRID_HEIGHT = SURFACE_ROW + 128;
 
 const BIOMES = {
-  Meadow: { surface: BLOCKS.GRASS, filler: BLOCKS.DIRT, shore: BLOCKS.SAND, isFrozen: false },
-  Desert: { surface: BLOCKS.SAND, filler: BLOCKS.SAND, shore: BLOCKS.SAND, isFrozen: false },
-  Snow: { surface: BLOCKS.SNOW, filler: BLOCKS.DIRT, shore: BLOCKS.SNOW, isFrozen: true },
+  Meadow: { name: "Meadow", climate: "temperate", surface: BLOCKS.GRASS, filler: BLOCKS.DIRT, shore: BLOCKS.SAND, isFrozen: false },
+  Desert: { name: "Desert", climate: "warm", surface: BLOCKS.SAND, filler: BLOCKS.SAND, shore: BLOCKS.SAND, isFrozen: false },
+  Snow: { name: "Snow", climate: "cold", surface: BLOCKS.SNOW, filler: BLOCKS.DIRT, shore: BLOCKS.SNOW, isFrozen: true },
 };
-const biome = BIOMES[SELECTED_BIOME] || BIOMES.Meadow;
 
 //--------------------------------------------
 // Random numbers that can be worked out again
-// One random number for the whole world, picked when the game starts
-const SEED = Math.floor(Math.random() * 2 ** 32);
+// One random number for the whole world, picked when it was created
+const SEED = currentWorld ? currentWorld.seed : 0;
 
 // Looks random, but the same numbers always give the same result. From 0 up to 1.
 // salt keeps things apart, so trees don't follow the same pattern as ores
@@ -39,6 +38,40 @@ function smoothNoise(x, period, salt) {
   const start = seededRandom(point, 0, salt);
   const end = seededRandom(point + 1, 0, salt);
   return (start + (end - start) * blend) * 2 - 1;
+}
+
+//--------------------------------------------
+// Biomes
+// The world is split in sections with uneven borders. Hot and cold are never next to each
+// other, there is always a meadow in between
+const BIOME_SIZE = 200; // columns, on average
+const BIOME_BORDER = 40; // how far a border can move to each side
+
+function pickBiome(section, choices) {
+  return BIOMES[choices[Math.floor(seededRandom(section, 0, 90) * choices.length)]];
+}
+
+// Even sections can be anything, and the odd ones have to fit in between
+function getSectionBiome(section) {
+  if (section === 0) return BIOMES[START_BIOME] || BIOMES.Meadow;
+  if (section % 2 === 0) return pickBiome(section, ["Meadow", "Desert", "Snow"]);
+  const left = getSectionBiome(section - 1);
+  const right = getSectionBiome(section + 1);
+  if (left === BIOMES.Meadow && right === BIOMES.Meadow) return pickBiome(section, ["Desert", "Snow"]);
+  return BIOMES.Meadow;
+}
+
+function getBorderCol(section) {
+  return (section - 0.5) * BIOME_SIZE + (seededRandom(section, 0, 91) * 2 - 1) * BIOME_BORDER;
+}
+
+// Section 0 is the one around column 0, where you start
+function getBiome(col) {
+  if (currentWorld && currentWorld.isSingleBiome) return getSectionBiome(0);
+  let section = Math.round(col / BIOME_SIZE);
+  if (col < getBorderCol(section)) section--;
+  else if (col >= getBorderCol(section + 1)) section++;
+  return getSectionBiome(section);
 }
 
 //--------------------------------------------
@@ -91,12 +124,14 @@ function pickUndergroundBlock(col, row) {
   if (rowsLeft === 0 || (rowsLeft < 4 && seededRandom(col, row, 10) > rowsLeft / 4)) return BLOCKS.BEDROCK;
 
   const ore = ORES.find((type, i) => isInVein(type, col, row, 20 + i * 10));
-  return ore ? ore.block : BLOCKS.STONE;
+  if (ore) return ore.block;
+  return getBiome(col) === BIOMES.Desert && row < getFloorRow(col) + 8 ? BLOCKS.SANDSTONE : BLOCKS.STONE;
 }
 
 function pickGroundBlock(col, row, floorRow) {
   const depth = row - floorRow;
   if (depth >= 4) return pickUndergroundBlock(col, row);
+  const biome = getBiome(col);
   if (isShore(col) && depth < 2) return isLake(col) && biome.isFrozen ? biome.filler : biome.shore;
   if (depth > 0) return biome.filler;
   return isOasis(col) ? BLOCKS.GRASS : biome.surface;
@@ -136,7 +171,8 @@ function findOasis(section) {
       const place = (offset + i) % OASIS_DISTANCE;
       const col = section * OASIS_DISTANCE + place;
       const fits = place >= OASIS_SIZE && place < OASIS_DISTANCE - OASIS_SIZE;
-      if (fits && !isShore(col - OASIS_SIZE) && !isShore(col) && !isShore(col + OASIS_SIZE)) found = col;
+      const isDesert = getBiome(col - OASIS_SIZE) === BIOMES.Desert && getBiome(col + OASIS_SIZE) === BIOMES.Desert;
+      if (fits && isDesert && !isShore(col - OASIS_SIZE) && !isShore(col) && !isShore(col + OASIS_SIZE)) found = col;
     }
     oasisCols.set(section, found);
   }
@@ -149,23 +185,37 @@ function getOasisOffset(col) {
 }
 
 function isOasis(col) {
-  return biome === BIOMES.Desert && Math.abs(getOasisOffset(col)) <= OASIS_SIZE;
+  return getBiome(col) === BIOMES.Desert && Math.abs(getOasisOffset(col)) <= OASIS_SIZE;
 }
 
 function hasTree(col) {
   if (isShore(col) || isEntranceOpen(col)) return false;
-  return biome === BIOMES.Desert ? Math.abs(getOasisOffset(col)) === 2 : isTreeInForest(col);
+  return getBiome(col) === BIOMES.Desert ? Math.abs(getOasisOffset(col)) === 2 : isTreeInForest(col);
 }
 
-// A 3 block trunk with leaves on top. Adds the part of it that is in this column
+// What is above the ground for every tree, by distance from the trunk: [height, block].
+// Oaks have a 3 block trunk with leaves on top, spruces are taller and pointy
+const LOGS = [1, 2, 3, 4, 5, 6].map((height) => [height, BLOCKS.SPRUCE_LOG]);
+const TREES = {
+  oak: [
+    [[1, BLOCKS.WOOD], [2, BLOCKS.WOOD], [3, BLOCKS.WOOD], [4, BLOCKS.LEAVES], [5, BLOCKS.LEAVES], [6, BLOCKS.LEAVES]],
+    [[4, BLOCKS.LEAVES], [5, BLOCKS.LEAVES]],
+    [],
+  ],
+  spruce: [
+    [...LOGS, [7, BLOCKS.SPRUCE_LEAVES], [8, BLOCKS.SPRUCE_LEAVES]],
+    [[3, BLOCKS.SPRUCE_LEAVES], [4, BLOCKS.SPRUCE_LEAVES], [5, BLOCKS.SPRUCE_LEAVES], [7, BLOCKS.SPRUCE_LEAVES]],
+    [[3, BLOCKS.SPRUCE_LEAVES]],
+  ],
+};
+
+// Adds the parts of all trees close by that are in this column
 function addTreeParts(column, col) {
-  for (let side = -1; side <= 1; side++) {
+  for (let side = -2; side <= 2; side++) {
     if (!hasTree(col + side)) continue;
     const treeRow = getFloorRow(col + side);
-    const parts = side === 0
-      ? [[1, BLOCKS.WOOD], [2, BLOCKS.WOOD], [3, BLOCKS.WOOD], [4, BLOCKS.LEAVES], [5, BLOCKS.LEAVES], [6, BLOCKS.LEAVES]]
-      : [[4, BLOCKS.LEAVES], [5, BLOCKS.LEAVES]];
-    for (const [height, block] of parts) {
+    const tree = getBiome(col + side) === BIOMES.Snow ? TREES.spruce : TREES.oak;
+    for (const [height, block] of tree[Math.abs(side)]) {
       if (column[treeRow - height] === BLOCKS.AIR) column[treeRow - height] = block;
     }
   }
@@ -176,7 +226,7 @@ function addTreeParts(column, col) {
 const CANE_CHANCE = 0.55;
 
 function addSugarCane(column, col, floorRow) {
-  if (floorRow < SEA_ROW - 1 || isLake(col) || seededRandom(col, 0, 11) >= CANE_CHANCE) return;
+  if (column[floorRow] === BLOCKS.AIR || floorRow < SEA_ROW - 1 || isLake(col) || seededRandom(col, 0, 11) >= CANE_CHANCE) return;
   let isLakeNear = false;
   for (let i = 1; i <= CANE_WATER_RANGE; i++) isLakeNear = isLakeNear || isLake(col - i) || isLake(col + i);
   if (!isLakeNear) return;
@@ -187,17 +237,59 @@ function addSugarCane(column, col, floorRow) {
 }
 
 //--------------------------------------------
+// Flowers grow in fields of mostly one kind, with grass everywhere in between.
+// The desert has cacti and dead bushes instead
+const FLOWERS = [BLOCKS.DANDELION, BLOCKS.POPPY, BLOCKS.CORNFLOWER, BLOCKS.OXEYE_DAISY];
+const FLOWER_FIELD = 28; // columns
+const GRASS_CHANCE = 0.4;
+const CACTUS_CHANCE = 0.11;
+const DEAD_BUSH_CHANCE = 0.05;
+
+function pickMeadowPlant(col) {
+  const isField = smoothNoise(col, FLOWER_FIELD, 80) > 0.35;
+  if (seededRandom(col, 0, 81) < (isField ? 0.5 : 0.04)) {
+    const isOdd = seededRandom(col, 0, 82) < 0.15;
+    const kind = isOdd ? seededRandom(col, 0, 83) : seededRandom(Math.round(col / FLOWER_FIELD), 0, 84);
+    return FLOWERS[Math.floor(kind * FLOWERS.length)];
+  }
+  return seededRandom(col, 0, 85) < GRASS_CHANCE ? BLOCKS.SHORT_GRASS : null;
+}
+
+// Not next to another one, or to higher ground
+function hasCactus(col) {
+  const isPicked = (c) => seededRandom(c, 0, 86) < CACTUS_CHANCE;
+  if (!isPicked(col) || isPicked(col - 1) || isShore(col) || isOasis(col)) return false;
+  return getFloorRow(col - 1) >= getFloorRow(col) && getFloorRow(col + 1) >= getFloorRow(col);
+}
+
+function addPlants(column, col, floorRow) {
+  if (column[floorRow - 1] !== BLOCKS.AIR) return; // a tree, sugar cane or water
+  const ground = column[floorRow];
+  if (ground === BLOCKS.GRASS) {
+    column[floorRow - 1] = pickMeadowPlant(col) ?? BLOCKS.AIR;
+  } else if (ground === BLOCKS.SAND && getBiome(col) === BIOMES.Desert) {
+    if (hasCactus(col)) {
+      const height = 1 + Math.floor(seededRandom(col, 0, 87) * 3);
+      for (let i = 1; i <= height; i++) if (column[floorRow - i] === BLOCKS.AIR) column[floorRow - i] = BLOCKS.CACTUS;
+    } else if (!isShore(col) && seededRandom(col, 0, 88) < DEAD_BUSH_CHANCE) {
+      column[floorRow - 1] = BLOCKS.DEAD_BUSH;
+    }
+  }
+}
+
+//--------------------------------------------
 // All blocks of one column, from the sky down
 function createColumn(col) {
   const column = new Array(GRID_HEIGHT).fill(BLOCKS.AIR);
   const floorRow = getFloorRow(col);
 
   for (let row = SEA_ROW; row < floorRow; row++) {
-    column[row] = biome.isFrozen && row === SEA_ROW ? BLOCKS.ICE : BLOCKS.WATER;
+    column[row] = getBiome(col).isFrozen && row === SEA_ROW ? BLOCKS.ICE : BLOCKS.WATER;
   }
   for (let row = floorRow; row < GRID_HEIGHT; row++) column[row] = pickGroundBlock(col, row, floorRow);
   carveColumn(column, col, floorRow); // caves.js
   addTreeParts(column, col);
   addSugarCane(column, col, floorRow);
+  addPlants(column, col, floorRow);
   return column;
 }

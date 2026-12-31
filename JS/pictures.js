@@ -14,12 +14,25 @@ const PICTURE_PIECES = {
   ],
 };
 
+// Made of two pictures next to each other, for the icon of something that is two blocks wide
+const PICTURE_PAIRS = {
+  "items/white_bed.png": ["blocks/white_bed_head_west.png", "blocks/white_bed_foot_west.png"],
+};
+
+// These are gray in the files, the game gives them their color. Same shades as in Minecraft
+const PICTURE_TINTS = {
+  "blocks/spruce_leaves.png": "#619961",
+  "blocks/short_grass.png": "#91bd59",
+};
+
 const pictures = {};
 
 // Same picture every time, so each file is only loaded once
 function getPicture(path) {
   if (!pictures[path]) {
-    pictures[path] = PICTURE_PIECES[path] ? buildPicture(path) : loadImage(path);
+    if (PICTURE_PIECES[path]) pictures[path] = buildPicture(path);
+    else if (PICTURE_TINTS[path]) pictures[path] = buildTinted(path);
+    else pictures[path] = PICTURE_PAIRS[path] ? buildPair(path) : loadImage(path);
   }
   return pictures[path];
 }
@@ -51,6 +64,41 @@ function buildPicture(path) {
   return picture;
 }
 
+function buildTinted(path) {
+  const picture = document.createElement("canvas");
+  picture.width = 16;
+  picture.height = 16;
+  const image = loadImage(path);
+  image.addEventListener("load", () => {
+    const pictureCtx = picture.getContext("2d");
+    pictureCtx.drawImage(image, 0, 0);
+    pictureCtx.globalCompositeOperation = "multiply";
+    pictureCtx.fillStyle = PICTURE_TINTS[path];
+    pictureCtx.fillRect(0, 0, 16, 16);
+    pictureCtx.globalCompositeOperation = "destination-in"; // the empty parts stay empty
+    pictureCtx.drawImage(image, 0, 0);
+    picture.isBuilt = true;
+  });
+  return picture;
+}
+
+function buildPair(path) {
+  const picture = document.createElement("canvas");
+  picture.width = 32;
+  picture.height = 32;
+  const pictureCtx = picture.getContext("2d");
+  let loaded = 0;
+  PICTURE_PAIRS[path].forEach((half, i) => {
+    const image = loadImage(half);
+    image.addEventListener("load", () => {
+      pictureCtx.drawImage(image, i * 16, 5);
+      loaded++;
+      picture.isBuilt = loaded === 2;
+    });
+  });
+  return picture;
+}
+
 function isPictureReady(picture) {
   if (picture instanceof HTMLCanvasElement) return Boolean(picture.isBuilt);
   return picture.complete && picture.naturalWidth > 0;
@@ -61,8 +109,8 @@ function createPictureElement(path) {
   const picture = getPicture(path);
   if (picture instanceof HTMLCanvasElement) {
     const copy = document.createElement("canvas");
-    copy.width = 16;
-    copy.height = 16;
+    copy.width = picture.width;
+    copy.height = picture.height;
     copy.getContext("2d").drawImage(picture, 0, 0);
     return copy;
   }

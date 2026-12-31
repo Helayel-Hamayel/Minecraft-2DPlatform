@@ -11,6 +11,7 @@ const mouse = {
   isRightClicked: false,
   targetCol: -1,
   targetRow: -1,
+  isTargetWall: false,
   breakProgress: 0, // 0 to 1
 };
 
@@ -19,12 +20,12 @@ window.addEventListener("contextmenu", (e) => e.preventDefault());
 
 // Button 0 is left, 2 is right
 window.addEventListener("mousedown", (e) => {
-  if (isInventoryOpen || health.isDead) return;
+  if (!currentWorld || isInventoryOpen || health.isDead || isSleeping()) return;
   if (e.button === 0) {
     mouse.isLeftClicked = true;
     if (!isPaused) {
       swingArm();
-      attackWithMouse();
+      if (!isBuildingWalls()) attackWithMouse();
     }
   }
   if (e.button === 2) mouse.isRightClicked = true;
@@ -52,8 +53,8 @@ const SCROLL_PER_SLOT = 50;
 let scrolled = 0;
 
 window.addEventListener("wheel", (e) => {
-  if (isPaused || isInventoryOpen || health.isDead || e.deltaY === 0) return;
-  if (e.ctrlKey) e.preventDefault(); // crouching, not zooming the browser
+  if (!currentWorld || isPaused || isInventoryOpen || health.isDead || e.deltaY === 0) return;
+  if (e.ctrlKey || e.altKey) e.preventDefault(); // not zooming the browser or going back a page
 
   const isWholeNotch = e.deltaMode !== 0 || Math.abs(e.deltaY) >= SCROLL_PER_SLOT;
   scrolled = isWholeNotch ? Math.sign(e.deltaY) * SCROLL_PER_SLOT : scrolled + e.deltaY;
@@ -66,6 +67,7 @@ window.addEventListener("wheel", (e) => {
 //--------------------------------------------
 // Keyboard
 // Ctrl: Crouch
+// Alt: Build background walls with the mouse (walls.js)
 // L  : Swap between textures and flat colors
 // E  : Open or close the inventory
 // Q  : Throw one of the selected item, or the whole stack with Ctrl
@@ -75,6 +77,7 @@ const keys = {};
 
 function setPaused(paused) {
   isPaused = paused;
+  if (paused) saveGame();
   const menu = document.getElementById("gameMenu");
   if (menu) menu.classList.toggle("active", paused);
 }
@@ -89,7 +92,8 @@ function toggleInventory(open, screen = "inventory", container = null) {
   mouse.breakProgress = 0;
 }
 
-// Crouching with Ctrl turns other keys into browser shortcuts, like Ctrl + D for a bookmark
+// Ctrl and Alt turn other keys into browser shortcuts, like Ctrl + D for a bookmark, and
+// Alt on its own opens the menu of the browser
 const GAME_KEYS = /^(Key[WASDEQL]|Digit[1-9]|Numpad[1-9]|Space|Arrow\w+)$/;
 
 // Browsers don't let a page stop Ctrl + W, but it can make them ask before closing the tab
@@ -103,8 +107,13 @@ window.addEventListener("blur", () => {
 });
 
 window.addEventListener("keydown", (e) => {
-  if (e.ctrlKey && GAME_KEYS.test(e.code)) e.preventDefault();
+  if (!currentWorld) return; // typing the name of a new world
+  if (((e.ctrlKey || e.altKey) && GAME_KEYS.test(e.code)) || e.key === "Alt") e.preventDefault();
   if (health.isDead) return;
+  if (isSleeping()) {
+    if (e.code === "Escape") leaveBed();
+    return;
+  }
 
   if (e.code === "KeyE" && !e.repeat && !isPaused) {
     toggleInventory(!isInventoryOpen);
@@ -135,6 +144,7 @@ window.addEventListener("keydown", (e) => {
 });
 
 window.addEventListener("keyup", (e) => {
+  if (e.key === "Alt") e.preventDefault();
   keys[e.code] = false;
 });
 

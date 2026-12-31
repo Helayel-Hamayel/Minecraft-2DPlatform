@@ -1,6 +1,5 @@
 /*-- GLOBAL SETUP ------------------*/
 :root {
-    --current-panorama: url('../assets/images/panoramas/pano_1.webp');
     --x-pos: -57px;
 }
 
@@ -18,20 +17,67 @@ body {
     flex-direction: column;    
     justify-content: space-between;  
     align-items: center;
+}
 
-    background-image: var(--current-panorama);
-    background-size: auto 100%;
-    background-repeat: repeat-x;
-    
+/* All three backgrounds are always there, on top of each other. Only the active one is visible,
+   and a new one fades in over the old one */
+.panoramas {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    z-index: -1;
+}
+
+/* The pictures are four times as wide as high. One extra width, so it can go around forever */
+.panorama {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: calc(100vw + 400vh);
+    background-size: 400vh 100vh;
+    opacity: 0;
+    will-change: transform;
     animation: minecraftScroll 180s linear infinite;
 }
 
+.panorama.previous {
+    opacity: 1;
+}
+
+.panorama.active {
+    opacity: 1;
+    z-index: 1;
+    transition: opacity 1.2s;
+}
+
+.panorama:nth-child(1) {
+    background-image: url('../assets/images/panoramas/pano_1.webp');
+}
+
+.panorama:nth-child(2) {
+    background-image: url('../assets/images/panoramas/pano_2.webp');
+}
+
+.panorama:nth-child(3) {
+    background-image: url('../assets/images/panoramas/pano_3.webp');
+}
+
 @keyframes minecraftScroll {
-    from {
-        background-position: 0 0;
-    }
     to {
-        background-position: 100% 0; 
+        transform: translateX(-400vh);
+    }
+}
+
+/* The menu itself comes in a moment after the background, like in Minecraft */
+main,
+footer {
+    animation: menuFadeIn 0.8s 0.3s both;
+}
+
+@keyframes menuFadeIn {
+    from {
+        opacity: 0;
     }
 }
 
@@ -106,76 +152,4 @@ footer p {
     flex-direction: column;
     align-items: flex-end;
     gap: calc(4 * var(--px));
-}
-
-/* Tutorial window, sizes are in Minecraft pixels */
-.TutorialWindow {
-    display: none;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 288px;
-    height: 204px;
-    line-height: 1.25;
-    z-index: 10;
-
-    border-radius: 5px;
-    background-color: rgba(0, 0, 0, 0.6);
-    background-image: url('../assets/images/ui/window.png');
-    background-repeat: no-repeat;
-    background-size: 101.5% 184%;
-    image-rendering: pixelated;
-}
-
-.topPartMenu {
-    position: absolute;
-    top: 6px;
-    left: 0;
-    right: 0;
-    text-align: center;
-    color: rgb(106, 106, 106);
-}
-
-.topPartMenu span {
-    font-size: 10px;
-}
-
-#closeTutWind {
-    position: absolute;
-    top: -2px;
-    right: 8px;
-    padding: 0 6px;
-    font-size: 12px;
-    text-decoration: none;
-    color: rgb(37, 37, 37);
-}
-
-.InsideWindow {
-    position: absolute;
-    inset: 27px 10px 14px 10px;
-    padding: 6px 8px 6px 22px;
-    color: white;
-
-    scrollbar-width: none;
-    overflow-y: auto;
-    overflow-x: hidden;
-}
-
-.InsideWindow * {
-    font-size: 9px;
-}
-
-.InsideWindow li {
-    margin-bottom: 5px;
-}
-
-.InsideWindow li img {
-    width: 14px;
-    margin: 1px;
-    vertical-align: middle;
-}
-
-.InsideWindow li .key-space {
-    width: 56px;
 }

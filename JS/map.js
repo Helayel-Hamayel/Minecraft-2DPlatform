@@ -29,6 +29,21 @@ function createMap(col) {
   return maps.length - 1;
 }
 
+function paintMapCell({ canvas }, x, row, cell) {
+  const canvasCtx = canvas.getContext("2d");
+  canvasCtx.fillStyle = MAP_COLORS[cell] || getBlockType(cell).color;
+  canvasCtx.fillRect(x, row, 1, 1);
+}
+
+// From a saved world
+function restoreMap(firstCol, cells) {
+  const map = maps[createMap(firstCol + MAP_SIZE / 2)];
+  map.cells.set(cells);
+  cells.forEach((cell, i) => {
+    if (cell !== MAP_EMPTY) paintMapCell(map, Math.floor(i / MAP_SIZE), i % MAP_SIZE, cell);
+  });
+}
+
 function startMap() {
   const filled = createItem("filled_map");
   filled.mapId = createMap(getPlayerCol());
@@ -61,7 +76,6 @@ function getMapCell(col, row) {
 // Copies everything explored close to the player that changed since last time
 function recordMap(map) {
   const { firstCol, lastCol } = getActiveCols();
-  const canvasCtx = map.canvas.getContext("2d");
   const start = Math.max(firstCol, map.firstCol);
   const end = Math.min(lastCol, map.firstCol + MAP_SIZE - 1);
 
@@ -72,8 +86,7 @@ function recordMap(map) {
       const cell = getMapCell(col, row);
       if (map.cells[x * MAP_SIZE + row] === cell) continue;
       map.cells[x * MAP_SIZE + row] = cell;
-      canvasCtx.fillStyle = MAP_COLORS[cell] || getBlockType(cell).color;
-      canvasCtx.fillRect(x, row, 1, 1);
+      paintMapCell(map, x, row, cell);
     }
   }
 }

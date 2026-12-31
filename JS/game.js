@@ -8,14 +8,17 @@ let worldTickCounter = 0;
 // One physics step
 function update() {
   loadColumnsAround(getPlayerCol());
+  updateTime();
   if (!health.isDead) {
     updatePlayer();
     updatePose();
+    updateSleep();
   }
   updateHealth();
   stepsSinceAttack++;
   updateMobs();
   updateArrows();
+  updateCactusStings();
   updatePuffs();
 
   worldTickCounter++;
@@ -23,7 +26,8 @@ function update() {
     updateWater();
     startFalling();
     updateAttachedBlocks();
-    growSugarCane();
+    growTallPlants();
+    updateGrass();
     updateFog();
     updateLight();
     updateCompass();
@@ -38,6 +42,8 @@ function update() {
   updateDrops();
   updateParticles();
   updateCamera();
+  updateAdvancements();
+  updateAutosave();
 
   mouse.worldX = mouse.x + follow.x;
   mouse.worldY = mouse.y + follow.y;
@@ -108,10 +114,7 @@ document.querySelectorAll('.mc-button:not(.resetPage)').forEach((item) => {
   onClick(item, () => playSfx(0));
 });
 
-onClick(document.getElementById("restartButton"), (e) => {
-  delayAndPlay(e, 0, "game.html" + window.location.search); // keep the biome
-});
-
+// Leaving the page saves the world, see world_save.js
 onClick(document.getElementById("mainMenuButton"), (e) => {
   delayAndPlay(e, 0, "index.html");
 });
@@ -124,9 +127,17 @@ onClick(document.getElementById("titleScreenButton"), (e) => {
 // Start
 window.addEventListener("resize", resize);
 resize();
-placePlayerAtSpawn();
-jumpCamera();
-spawnClouds();
-spawnFirstMobs();
-startFog();
-requestAnimationFrame(loop);
+
+function startGame() {
+  if (!loadGame()) {
+    placePlayerAtSpawn();
+    spawnFirstMobs();
+  }
+  jumpCamera();
+  spawnClouds();
+  startFog();
+  requestAnimationFrame(loop);
+}
+
+if (currentWorld) startGame();
+else showWorldList();

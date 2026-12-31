@@ -24,15 +24,21 @@ function hurtPlayer(amount, message) {
 
   health.points = Math.max(0, health.points - amount);
   health.hurtTimer = HURT_STEPS;
+  noteHurt();
   addExhaustion(0.1);
   shakeCamera(0.6);
-  if (health.points === 0) killPlayer(message);
+  leaveBed();
+  if (health.points === 0) {
+    killPlayer(message);
+    noteDeath();
+  }
   return true;
 }
 
 // Falling hurts more the further it is, and water breaks the fall
 function updateFalling() {
   const inWater = isTouchingWater(player.y, player.y + player.height);
+  if (inWater) noteWaterLanding((getStandingY() - health.fallStartY) / BLOCK_SIZE);
   if (inWater || getStandingY() < health.fallStartY) health.fallStartY = getStandingY();
   if (!player.grounded) return;
 
@@ -133,7 +139,8 @@ function placePlayerAtSpawn() {
   for (let i = 0; i < 1000; i++) {
     const col = i % 2 === 0 ? i / 2 : -(i + 1) / 2;
     if (!isLoaded(col)) loadColumnsAround(col);
-    if (isTreeNear(col) && isSolidBlock(world[col][getTopRow(col)])) {
+    const ground = world[col][getTopRow(col)];
+    if (isTreeNear(col) && isSolidBlock(ground) && ground !== BLOCKS.CACTUS) {
       spawnCol = col;
       break;
     }
@@ -157,10 +164,23 @@ function respawnPlayer() {
   health.hurtTimer = 0;
   health.isDead = false;
   resetHunger();
-  placePlayerAtSpawn();
+  if (!placePlayerAtBed()) placePlayerAtSpawn();
   jumpCamera();
   startFog();
   setDeathScreen(false);
+}
+
+//--------------------------------------------
+// Short messages above the hotbar
+const MESSAGE_MS = 3000;
+let messageTimer = null;
+
+function showMessage(text) {
+  const element = document.getElementById("message");
+  element.innerText = text;
+  element.classList.add("active");
+  clearTimeout(messageTimer);
+  messageTimer = setTimeout(() => element.classList.remove("active"), MESSAGE_MS);
 }
 
 onClick(document.getElementById("respawnButton"), (e) => {

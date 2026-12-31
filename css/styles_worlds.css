@@ -1,0 +1,149 @@
+/* Picking, creating and deleting worlds (game.html) */
+#worldScreen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    flex-direction: column;
+    color: white;
+    background: url("../assets/images/blocks/dark_dirt.png") 0 0 / calc(16 * var(--px));
+    image-rendering: pixelated;
+    z-index: 10001;
+}
+
+#worldScreen.active {
+    display: flex;
+}
+
+.world-title {
+    padding: calc(9 * var(--px));
+    text-align: center;
+    font-size: calc(10 * var(--px));
+    text-shadow: var(--px) var(--px) 0 #3f3f3f;
+}
+
+/* Only the list scrolls */
+.world-center {
+    flex-grow: 1;
+    min-height: 0;
+    overflow-y: auto;
+    background: rgba(0, 0, 0, 0.6);
+    box-shadow: inset 0 calc(4 * var(--px)) calc(4 * var(--px)) rgba(0, 0, 0, 0.6), inset 0 calc(-4 * var(--px)) calc(4 * var(--px)) rgba(0, 0, 0, 0.6);
+}
+
+#worldList {
+    width: min(94%, calc(270 * var(--px)));
+    margin: 0 auto;
+    padding: calc(6 * var(--px)) 0;
+}
+
+.world-card {
+    display: flex;
+    align-items: center;
+    gap: calc(5 * var(--px));
+    padding: calc(2 * var(--px));
+    border: var(--px) solid transparent;
+    cursor: pointer;
+}
+
+.world-card:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.world-card.selected {
+    background: black;
+    border-color: #808080;
+}
+
+.world-card img {
+    width: calc(32 * var(--px));
+    height: calc(32 * var(--px));
+    flex-shrink: 0;
+    object-fit: cover;
+}
+
+.world-card section {
+    display: flex;
+    flex-direction: column;
+    gap: calc(2 * var(--px));
+    min-width: 0;
+}
+
+.world-name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.world-info {
+    color: #808080;
+}
+
+.world-buttons {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(4 * var(--px));
+    padding: calc(8 * var(--px));
+}
+
+.world-buttons section,
+.dialog-buttons {
+    display: flex;
+    gap: calc(4 * var(--px));
+}
+
+/* New world, new name, and "are you sure" */
+#worldDialog {
+    display: none;
+    position: absolute;
+    inset: 0;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: calc(8 * var(--px));
+    padding: calc(10 * var(--px));
+    text-align: center;
+    background: inherit;
+    z-index: 2; /* over the text of the buttons behind it */
+}
+
+#worldDialog.active {
+    display: flex;
+}
+
+#dialogTitle {
+    font-size: calc(10 * var(--px));
+    text-shadow: var(--px) var(--px) 0 #3f3f3f;
+}
+
+#dialogText {
+    max-width: calc(260 * var(--px));
+    line-height: 1.4;
+    color: #a0a0a0;
+}
+
+.name-box {
+    display: none;
+    width: calc(208 * var(--px));
+    text-align: left;
+    color: #a0a0a0;
+}
+
+.with-name .name-box {
+    display: block;
+}
+
+#worldName {
+    width: 100%;
+    margin-top: calc(3 * var(--px));
+    padding: calc(5 * var(--px)) calc(4 * var(--px));
+    color: white;
+    background: black;
+    border: var(--px) solid #a0a0a0;
+    outline: none;
+    user-select: text;
+}
+
+#worldName:focus {
+    border-color: white;
+}

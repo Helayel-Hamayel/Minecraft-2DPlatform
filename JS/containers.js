@@ -14,8 +14,10 @@ const SMELTING = {
   sand: "glass",
   cobblestone: "stone",
   wood: "charcoal",
+  spruce_log: "charcoal",
   porkchop: "cooked_porkchop",
   beef: "cooked_beef",
+  mutton: "cooked_mutton",
 };
 
 // Contents of every placed chest and furnace, by position in the world
@@ -55,7 +57,9 @@ function spillContainer(col, row) {
 
 function useContainer({ col, row }) {
   const container = getContainer(col, row);
-  if (container) toggleInventory(true, container.kind, container);
+  if (!container) return;
+  if (container.isTreasure) noteTreasure();
+  toggleInventory(true, container.kind, container);
 }
 
 //--------------------------------------------

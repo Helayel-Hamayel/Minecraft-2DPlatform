@@ -23,7 +23,7 @@ function loadColumnsAround(middleCol) {
     world[col] = createColumn(col);
     addFogColumn(col);
     addWallColumn(col);
-    addDungeonContents(col);
+    if (!unpackColumn(col)) addDungeonContents(col); // world_save.js
   }
 }
 
@@ -46,7 +46,7 @@ const WATER_FLOW_RANGE = 7;
 // Water washes away torches and sugar cane
 function canWaterEnter(col, row) {
   const id = world[col][row];
-  return id === BLOCKS.AIR || Boolean(id !== undefined && getBlockType(id).passable);
+  return id === BLOCKS.AIR || Boolean(id !== undefined && getBlockType(id).passable && !getBlockType(id).bedSide);
 }
 
 function moveWater(col, row, newCol, newRow) {

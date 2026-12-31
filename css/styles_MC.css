@@ -1,7 +1,6 @@
 /* These are drawn in Minecraft pixels and enlarged as a whole, so inside them 1px is one pixel */
 .mc-button,
-.mc-toggleButton,
-.TutorialWindow {
+.mc-toggleButton {
     zoom: var(--gui);
     --px: 1px;
 }
@@ -33,7 +32,69 @@
     background-position: 0px -46px;
 }
 
+/* Narrow ones are the left and the right end of the wide picture, next to each other */
+.mc-button.medium {
+    width: 132px;
+}
+
+.mc-button.small {
+    width: 86px;
+}
+
+.mc-button.medium,
+.mc-button.small {
+    --row: -66px;
+    background-image: none;
+    position: relative;
+}
+
+.mc-button.medium::before,
+.mc-button.small::before,
+.mc-button.medium::after,
+.mc-button.small::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+    background-image: url('../assets/images/ui/widgets.png');
+}
+
+.mc-button.medium::before,
+.mc-button.small::before {
+    left: 0;
+    background-position: 0 var(--row);
+}
+
+/* The wide button ends at 200 in the picture */
+.mc-button.medium::after {
+    right: 0;
+    background-position: -134px var(--row);
+}
+
+.mc-button.small::after {
+    right: 0;
+    background-position: -157px var(--row);
+}
+
+.mc-button.medium:hover,
+.mc-button.small:hover {
+    --row: -86px;
+}
+
+.mc-button.medium:active,
+.mc-button.small:active,
+.mc-button.disabled {
+    --row: -46px;
+}
+
+.mc-button.disabled {
+    pointer-events: none;
+}
+
 .mc-button span {
+    position: relative; /* over the two halves */
+    z-index: 1;
     color: #E0E0E0;
     font-size: 10px; 
     text-shadow: 1px 1px 0px #3F3F3F; 
@@ -46,6 +107,10 @@
 
 .mc-button:active span {
     color: #FFF555;
+}
+
+.mc-button.disabled span {
+    color: #A0A0A0;
 }
 
 .mc-toggleButton {

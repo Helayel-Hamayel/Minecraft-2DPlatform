@@ -33,7 +33,7 @@ function pushPlayerOnTop(row) {
 
 // Becomes a normal block again, or an item if something is in the way
 function landBlock({ id, col }, row) {
-  const isFree = row >= 0 && isReplaceable(world[col][row]);
+  const isFree = row >= 0 && canPlaceInto(world[col][row]);
   const isPlayerInWay = !health.isDead && overlapsPlayer({ col, row });
 
   if (isFree && (!isPlayerInWay || pushPlayerOnTop(row))) world[col][row] = id;
@@ -48,7 +48,7 @@ function updateFallingBlocks() {
     block.y += block.vy;
 
     const rowBelow = Math.floor((block.y + BLOCK_SIZE) / BLOCK_SIZE);
-    // It falls through torches too, but can't land in one and turns into an item
+    // It falls through torches and flowers too, but can't land in one and turns into an item
     const idBelow = world[block.col][rowBelow];
     if (isReplaceable(idBelow) || (idBelow !== undefined && getBlockType(idBelow).passable)) continue;
 

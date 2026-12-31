@@ -156,9 +156,10 @@ function drawFog({ startCol, endCol, startRow, endRow }) {
       // Darkness is black, and lamps put an orange glow over it that is strongest up close
       const glow = warmth * 0.2;
       const alpha = 1 - brightness * (1 - glow);
-      fogPixels.data[i] = (glow / alpha || 0) * 255;
-      fogPixels.data[i + 1] = (glow / alpha || 0) * 130;
-      fogPixels.data[i + 2] = (glow / alpha || 0) * 30;
+      const moonlight = getMoonlight(firstCol + x, row); // makes the darkness outside a bit blue
+      fogPixels.data[i] = (glow / alpha || 0) * 255 + moonlight * 8;
+      fogPixels.data[i + 1] = (glow / alpha || 0) * 130 + moonlight * 14;
+      fogPixels.data[i + 2] = (glow / alpha || 0) * 30 + moonlight * 48;
       fogPixels.data[i + 3] = alpha * 255;
     }
   }
@@ -166,7 +167,10 @@ function drawFog({ startCol, endCol, startRow, endRow }) {
 
   ctx.save();
   ctx.imageSmoothingEnabled = !settings.lowLagMode;
+  ctx.globalCompositeOperation = "source-atop"; // only over what is drawn, not over the open sky
   ctx.drawImage(fogCanvas, firstCol * BLOCK_SIZE, firstRow * BLOCK_SIZE, width * BLOCK_SIZE, height * BLOCK_SIZE);
+
+  ctx.globalCompositeOperation = "source-over";
 
   // The soft edge would let ores shine through, so hidden blocks are painted over completely
   ctx.fillStyle = "#000";

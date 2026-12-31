@@ -6,6 +6,11 @@
     --px: calc(var(--gui) * 1px);
 }
 
+/* Pages are white until they are loaded, and that looks like a flash between dark menus */
+html {
+    background: #141414;
+}
+
 * {
     font-family: 'Minecraft', sans-serif;
     font-weight: 400;

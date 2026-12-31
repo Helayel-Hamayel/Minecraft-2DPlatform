@@ -15,6 +15,8 @@
 const MOB_TYPES = {
   pig: { width: 40, height: 48, health: 10, walkSpeed: 0.9, fleeSpeed: 2.2, drops: [["porkchop", 1, 3]] },
   cow: { width: 44, height: 72, health: 10, walkSpeed: 0.8, fleeSpeed: 2.8, drops: [["beef", 1, 3], ["leather", 0, 2]] },
+  // Shears give more wool than this, see sheep.js
+  sheep: { width: 40, height: 66, health: 8, walkSpeed: 0.8, fleeSpeed: 2.4, drops: [["wool", 1, 1], ["mutton", 1, 2]] },
   zombie: {
     name: "Zombie",
     width: 28,
@@ -102,6 +104,12 @@ function createMob(kind, centerX, feetY) {
     lookTarget: 0,
     walkCycle: 0,
     walkAmount: 0,
+
+    climate: getBiome(Math.floor(centerX / BLOCK_SIZE)).climate, // where it comes from decides how it looks
+
+    // Only for sheep
+    isSheared: false,
+    eatSteps: 0, // left until it's done with the grass
 
     // Only for monsters
     huntTimer: 0, // steps left until it forgets about the player
@@ -325,6 +333,7 @@ function updateMob(mob) {
   if (mob.isDead) mob.deadSteps++;
   else if (!isMonster(mob) || !hunt(mob)) chooseWhatToDo(mob);
   if (isMonster(mob) && !mob.isDead) updateMonster(mob);
+  if (mob.kind === "sheep" && !mob.isDead) updateSheep(mob);
 
   // A block ended up on top of it: push it up until it's free
   if (isMobInWall(mob.x, mob.y, mob)) {
@@ -372,7 +381,7 @@ function killMob(mob) {
   mob.isDead = true;
   mob.direction = 0;
   const { drops: list, rareDrop } = MOB_TYPES[mob.kind];
-  const found = list.map(([id, least, most]) => [id, randomCount(least, most)]);
+  const found = list.filter(([id]) => id !== "wool" || !mob.isSheared).map(([id, least, most]) => [id, randomCount(least, most)]);
   if (rareDrop && Math.random() < rareDrop.chance) found.push([rareDrop.id, 1]);
 
   for (const [id, count] of found) {
@@ -449,6 +458,7 @@ function attackWithMouse() {
   const damage = weapon.damage * (0.2 + 0.8 * charge * charge) * (isCritical ? CRITICAL_HIT : 1);
   if (!mob || !hurtMob(mob, damage)) return;
   if (isCritical) spawnCriticalSparks(mob);
+  if (mob.isDead) noteKill(mob);
 
   const awayFromPlayer = mob.x + mob.width / 2 >= player.x + player.width / 2 ? 1 : -1;
   mob.push = awayFromPlayer * 5;

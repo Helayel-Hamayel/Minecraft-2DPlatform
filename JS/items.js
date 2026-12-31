@@ -4,6 +4,7 @@
 // block : name in BLOCK_TYPES, for items you can place
 // fuel  : how many seconds it burns in a furnace
 // isSingle : doesn't stack
+// group : recipes that need the item with this id take this one as well
 // food  : points fill the drumsticks (2 each), saturation is how long it keeps you full,
 //         and sickChance is how often it gives you food poisoning
 
@@ -24,6 +25,17 @@ const ITEMS = {
   chest: { name: "Chest", icon: "blocks/chest.png", block: "CHEST", fuel: 15 },
   glass: { name: "Glass", icon: "blocks/glass.png", block: "GLASS" },
   torch: { name: "Torch", icon: "blocks/torch.png", block: "TORCH" },
+  wool: { name: "White Wool", icon: "blocks/white_wool.png", block: "WOOL", fuel: 5 },
+  bed: { name: "White Bed", icon: "items/white_bed.png", block: "BED_FOOT_LEFT", isSingle: true, fuel: 15 },
+  sandstone: { name: "Sandstone", icon: "blocks/sandstone.png", block: "SANDSTONE" },
+  spruce_log: { name: "Spruce Log", icon: "blocks/spruce_log.png", block: "SPRUCE_LOG", fuel: 15, group: "wood" },
+  spruce_leaves: { name: "Spruce Leaves", icon: "blocks/spruce_leaves.png", block: "SPRUCE_LEAVES" },
+  spruce_planks: { name: "Spruce Planks", icon: "blocks/spruce_planks.png", block: "SPRUCE_PLANKS", fuel: 15, group: "planks" },
+  dandelion: { name: "Dandelion", icon: "blocks/dandelion.png", block: "DANDELION" },
+  poppy: { name: "Poppy", icon: "blocks/poppy.png", block: "POPPY" },
+  cornflower: { name: "Cornflower", icon: "blocks/cornflower.png", block: "CORNFLOWER" },
+  oxeye_daisy: { name: "Oxeye Daisy", icon: "blocks/oxeye_daisy.png", block: "OXEYE_DAISY" },
+  cactus: { name: "Cactus", icon: "blocks/cactus_side.png", block: "CACTUS" },
   sugar_cane: { name: "Sugar Cane", icon: "items/sugar_cane.png", block: "SUGAR_CANE" },
 
   stick: { name: "Stick", icon: "items/stick.png", fuel: 5 },
@@ -35,6 +47,7 @@ const ITEMS = {
   redstone: { name: "Redstone Dust", icon: "items/redstone.png" },
   arrow: { name: "Arrow", icon: "items/arrow.png" },
   bow: { name: "Bow", icon: "items/bow.png", isSingle: true, durability: 384, fuel: 15 },
+  shears: { name: "Shears", icon: "items/shears.png", tool: "shears", level: 1, speed: 5, durability: 238 },
   string: { name: "String", icon: "items/string.png" },
   bone: { name: "Bone", icon: "items/bone.png" },
   gunpowder: { name: "Gunpowder", icon: "items/gunpowder.png" },
@@ -49,6 +62,8 @@ const ITEMS = {
   porkchop: { name: "Raw Porkchop", icon: "items/porkchop.png", food: { points: 3, saturation: 1.8 } },
   cooked_porkchop: { name: "Cooked Porkchop", icon: "items/cooked_porkchop.png", food: { points: 8, saturation: 12.8 } },
   beef: { name: "Raw Beef", icon: "items/beef.png", food: { points: 3, saturation: 1.8 } },
+  mutton: { name: "Raw Mutton", icon: "items/mutton.png", food: { points: 2, saturation: 1.2 } },
+  cooked_mutton: { name: "Cooked Mutton", icon: "items/cooked_mutton.png", food: { points: 6, saturation: 9.6 } },
   cooked_beef: { name: "Steak", icon: "items/cooked_beef.png", food: { points: 8, saturation: 12.8 } },
 };
 
@@ -73,6 +88,9 @@ const TOOL_KINDS = {
   shovel: { name: "Shovel", pattern: ["M", "S", "S"], wear: 1, hitWear: 2, damage: [2.5, 3.5, 4.5, 5.5], recovery: [1, 1, 1, 1] },
   sword: { name: "Sword", pattern: ["M", "M", "S"], wear: 2, hitWear: 1, damage: [4, 5, 6, 7], recovery: [0.63, 0.63, 0.63, 0.63] },
 };
+
+// Only comes in one material, and hits like a fist
+const SHEARS = { wear: 1 };
 
 for (const [materialId, material] of Object.entries(TOOL_MATERIALS)) {
   for (const [kindId, kind] of Object.entries(TOOL_KINDS)) {
@@ -128,7 +146,7 @@ function createItem(id, count = 1) {
 }
 
 // Breaking a block or hitting something wears the tool down. Returns false once it's used up
-function wearTool(item, amount = TOOL_KINDS[getToolType(item)].wear) {
+function wearTool(item, amount = (TOOL_KINDS[getToolType(item)] || SHEARS).wear) {
   item.durability -= amount;
   return item.durability > 0;
 }
@@ -142,7 +160,7 @@ function getToolType(item) {
 // How hard the held item hits. Anything that isn't a tool counts as a fist
 function getWeapon(item) {
   const toolType = getToolType(item);
-  if (!toolType) return { damage: 1, recovery: 0.25, wear: 0 };
+  if (!TOOL_KINDS[toolType]) return { damage: 1, recovery: 0.25, wear: 0 };
   const { damage, recovery, hitWear } = TOOL_KINDS[toolType];
   const material = ITEMS[item.id].level - 1;
   return { damage: damage[material], recovery: recovery[material], wear: hitWear };

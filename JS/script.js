@@ -2,24 +2,54 @@
 
 //--------------------------------------------
 // ===== Background panorama in Main Menu =====
-// Toggle different Panoramas
-function initPanorama() {
-  const panoramas = [
-    "url('../assets/images/panoramas/pano_1.webp')",
-    "url('../assets/images/panoramas/pano_2.webp')",
-    "url('../assets/images/panoramas/pano_3.webp')",
-  ];
-  let currentIndex = 0;
+// The button goes to the next one, and the browser remembers which one you picked
+const PANORAMA_KEY = "minecraft2d.panorama";
 
-  onClick(document.getElementById("bg-toggle"), (event) => {
+function readPanorama() {
+  try {
+    return Number(localStorage.getItem(PANORAMA_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function savePanorama(index) {
+  try {
+    localStorage.setItem(PANORAMA_KEY, index);
+  } catch {
+    // Then it just starts with the first one again
+  }
+}
+
+function initPanorama() {
+  const panoramas = [...document.querySelectorAll(".panorama")];
+  let current = readPanorama() % panoramas.length;
+  let isLoading = false;
+  panoramas[current].classList.add("active");
+
+  // Loaded before it is shown, otherwise there is nothing to see for a moment
+  const load = (index) => {
+    const image = new Image();
+    image.src = `assets/images/panoramas/pano_${index + 1}.webp`;
+    return image.decode().catch(() => {});
+  };
+  window.addEventListener("load", () => panoramas.forEach((_, i) => load(i)));
+
+  onClick(document.getElementById("bg-toggle"), async (event) => {
     event.preventDefault();
     playSfx(0);
+    if (isLoading) return;
 
-    currentIndex = (currentIndex + 1) % panoramas.length;
-    document.documentElement.style.setProperty(
-      "--current-panorama",
-      panoramas[currentIndex],
-    );
+    isLoading = true;
+    const next = (current + 1) % panoramas.length;
+    await load(next);
+    panoramas.forEach((panorama, i) => {
+      panorama.classList.toggle("previous", i === current);
+      panorama.classList.toggle("active", i === next);
+    });
+    current = next;
+    savePanorama(current);
+    isLoading = false;
   });
 }
 
@@ -74,44 +104,7 @@ function initStartButton() {
   });
 }
 
-//--------------------------------------------
-// ===== Tutorial window =====
-// Hide the menu elements that would block the Tutorial window,
-// and show them again when the user closes it
-function initTutorial() {
-  const tutorialWindow = document.querySelector(".TutorialWindow");
-  const showTutorialButton = document.getElementById("showTutorialButton");
-  if (!tutorialWindow) return;
-
-  // element -> display value when it is visible
-  const menuElements = [
-    [showTutorialButton, "flex"],
-    [document.getElementById("startGameButton"), "flex"],
-    [document.querySelector(".SplashText"), "block"],
-    [document.getElementById("mainTitle"), "flex"],
-  ];
-
-  function setTutorialOpen(isOpen) {
-    tutorialWindow.style.display = isOpen ? "block" : "none";
-    menuElements.forEach(([element, display]) => {
-      if (element) element.style.display = isOpen ? "none" : display;
-    });
-  }
-
-  onClick(showTutorialButton, (event) => {
-    event.preventDefault();
-    playSfx(0);
-    setTutorialOpen(true);
-  });
-
-  onClick(document.getElementById("closeTutWind"), (event) => {
-    event.preventDefault();
-    playSfx(1);
-    setTutorialOpen(false);
-  });
-}
-
+// The "How to Play" window is in guide.js
 initPanorama();
 initMusic();
 initStartButton();
-initTutorial();

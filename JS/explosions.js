@@ -18,7 +18,7 @@ function getBlastResistance(id) {
 }
 
 function findBlownBlocks(x, y, power) {
-  const blown = new Set();
+  const blown = new Set(); // also open places with a built wall behind them
   for (let i = 0; i < EXPLOSION_RAYS; i++) {
     const angle = (i / EXPLOSION_RAYS) * Math.PI * 2;
     let strength = power * (0.7 + Math.random() * 0.6);
@@ -28,7 +28,10 @@ function findBlownBlocks(x, y, power) {
       if (!isInsideWorld(col, row)) break;
       const id = world[col][row];
       if (id !== BLOCKS.AIR) strength -= (getBlastResistance(id) + 0.3) * RAY_STEP;
-      if (strength > 0 && id !== BLOCKS.AIR && !getBlockType(id).unbreakable) blown.add(`${col},${row}`);
+      const hasBlock = id !== BLOCKS.AIR && !getBlockType(id).unbreakable;
+      const wall = showsWall(id) ? getBuiltWall(col, row) : null;
+      const breaksWall = wall !== null && strength > getBlastResistance(wall) * RAY_STEP;
+      if (strength > 0 && (hasBlock || breaksWall)) blown.add(`${col},${row}`);
       strength -= 0.225;
     }
   }
@@ -36,12 +39,23 @@ function findBlownBlocks(x, y, power) {
 }
 
 // Only some of the blocks leave an item behind. Everything inside a chest always falls out
+function dropBlownBlock(id, col, row, dropChance) {
+  const type = getBlockType(id);
+  if (type.isBedFoot) return; // only one item for the whole bed
+  if (!type.drop || Math.random() >= dropChance) return;
+  const count = randomCount(...(type.dropCount || [1, 1]));
+  if (count > 0) dropFromBlock(createItem(type.drop, count), col, row);
+}
+
 function blowUpBlock(col, row, dropChance) {
-  const type = getBlockType(world[col][row]);
-  if (type.drop && Math.random() < dropChance) {
-    const [least, most] = type.dropCount || [1, 1];
-    dropFromBlock(createItem(type.drop, randomCount(least, most)), col, row);
+  const id = world[col][row];
+  const wall = getBuiltWall(col, row);
+  if (wall !== null && showsWall(id)) {
+    dropBlownBlock(wall, col, row, dropChance);
+    removeWall(col, row);
   }
+  if (getBlockType(id).unbreakable) return; // air, water
+  dropBlownBlock(id, col, row, dropChance);
   spillContainer(col, row);
   world[col][row] = BLOCKS.AIR;
 }
@@ -74,6 +88,7 @@ function explode(x, y, power, name) {
     const impact = getImpact(x, y, power, mob);
     if (impact === 0 || mob.isDead) continue;
     hurtMob(mob, getExplosionDamage(impact, power));
+    if (mob.isDead && isMonster(mob)) earnAdvancement("friendly_fire");
     mob.push = Math.sign(mob.x + mob.width / 2 - x || 1) * impact * 14;
     mob.vy = -8 * impact;
   }

@@ -247,12 +247,20 @@ function fillTreasureChest({ slots }) {
   }
 }
 
-// Chests that came with new land need their contents, and spawners have to be switched on
-function addDungeonContents(col) {
+// Spawners have to be switched on
+function addSpawners(col) {
   for (let row = 0; row < GRID_HEIGHT; row++) {
     if (world[col][row] === BLOCKS.SPAWNER) addSpawner(col, row);
+  }
+}
+
+// Chests that came with new land need their contents
+function addDungeonContents(col) {
+  addSpawners(col);
+  for (let row = 0; row < GRID_HEIGHT; row++) {
     if (world[col][row] !== BLOCKS.CHEST) continue;
     createContainer("chest", col, row);
     fillTreasureChest(getContainer(col, row));
+    getContainer(col, row).isTreasure = true;
   }
 }

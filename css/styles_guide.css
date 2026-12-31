@@ -1,0 +1,153 @@
+/* The "How to Play" window, sizes are in Minecraft pixels */
+#guide {
+    display: none;
+    position: fixed;
+    inset: 0;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 10003;
+}
+
+#guide.active {
+    display: flex;
+}
+
+.guide-window {
+    zoom: var(--gui);
+    --px: 1px;
+    position: relative;
+    width: 288px;
+    height: 204px;
+    line-height: 1.25;
+    color: white;
+
+    border-radius: 5px;
+    background-color: rgba(10, 10, 10, 0.95);
+    background-image: url('../assets/images/ui/window.png');
+    background-repeat: no-repeat;
+    background-size: 101.5% 184%;
+    image-rendering: pixelated;
+}
+
+.guide-title {
+    position: absolute;
+    top: 6px;
+    width: 100%;
+    text-align: center;
+    font-size: 10px;
+    color: rgb(80, 80, 80);
+}
+
+.guide-close {
+    position: absolute;
+    top: 3px;
+    right: 8px;
+    padding: 0 6px;
+    font-size: 12px;
+    text-decoration: none;
+    color: rgb(37, 37, 37);
+}
+
+.guide-tabs {
+    position: absolute;
+    inset: 26px 12px auto 12px;
+    display: flex;
+    gap: 2px;
+}
+
+.guide-tabs a {
+    flex: 1;
+    padding: 3px 0;
+    text-align: center;
+    text-decoration: none;
+    color: #a0a0a0;
+    background: rgba(0, 0, 0, 0.5);
+    border-bottom: 1px solid #555;
+}
+
+.guide-tabs a:hover {
+    color: #fff555;
+}
+
+.guide-tabs a.active {
+    color: white;
+    background: rgba(255, 255, 255, 0.12);
+    border-bottom-color: white;
+}
+
+.guide-page {
+    position: absolute;
+    inset: 44px 12px 14px 12px;
+    padding: 4px 4px 4px 2px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #808080 transparent;
+}
+
+.guide-row,
+.guide-tip,
+.guide-recipe {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 0;
+}
+
+/* Two next to each other */
+.guide-recipe {
+    display: inline-flex;
+    width: 49%;
+    gap: 5px;
+    vertical-align: middle;
+}
+
+.guide-left {
+    flex: 0 0 84px;
+    text-align: right;
+}
+
+.guide-page img {
+    width: 14px;
+    height: 14px;
+    margin: 1px;
+    flex-shrink: 0;
+    vertical-align: middle;
+}
+
+/* A key on the keyboard */
+.guide-page kbd {
+    display: inline-block;
+    padding: 1px 4px 2px;
+    color: #202020;
+    background: #e8e8e8;
+    border-radius: 2px;
+    box-shadow: inset 0 -1.5px 0 #9a9a9a;
+}
+
+.guide-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 14px);
+    gap: 1px;
+}
+
+.guide-cell {
+    display: block;
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.guide-cell > * {
+    display: block;
+    width: 12px;
+    height: 12px;
+    margin: 1px;
+    background: none;
+    image-rendering: pixelated;
+}
+
+.guide-page b {
+    color: #fff555;
+}

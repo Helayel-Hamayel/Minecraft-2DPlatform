@@ -18,12 +18,15 @@
 // passable : you can walk through it, but not stand on it
 // canStay  : for things that need support, tells if they have it at this place (attached.js)
 // light    : how bright it shines, up to 15
+// canCover : other blocks can be placed right over it
+// isLeaves : takes away a bit of the light that falls through
 // isSmaller : the picture doesn't fill the whole block
 // falls    : drops down when there is nothing under it
 // unbreakable : can't be mined
 // particlesFrom : block to take the breaking particles from, if not itself
 // container : "chest" or "furnace", for blocks that hold items (containers.js)
 // use      : what happens on right click
+// bedSide  : for beds, where the foot is from the head. 1 right, -1 left (beds.js)
 
 const BLOCK_TYPES = {
   AIR: { id: 0, unbreakable: true },
@@ -33,7 +36,7 @@ const BLOCK_TYPES = {
   COAL: { id: 4, texture: "coal_ore.png", color: "#2b2b2b", hardness: 3, drop: "coal", tool: "pickaxe", needsTool: true },
   IRON: { id: 5, texture: "iron_ore.png", color: "#d49b6a", hardness: 3, drop: "iron", tool: "pickaxe", needsTool: true, minLevel: 2 },
   WOOD: { id: 6, texture: "oak_log.png", color: "#a66a38", hardness: 2, drop: "wood", tool: "axe", platform: true },
-  LEAVES: { id: 7, texture: "oak_leaves.png", color: "#318521", hardness: 0.2, drop: "leaves", noDropWith: "axe", bonusDrop: { id: "apple", chance: 0.005 }, platform: true },
+  LEAVES: { id: 7, texture: "oak_leaves.png", color: "#318521", hardness: 0.2, drop: "leaves", tool: "shears", noDropWith: "axe", bonusDrop: { id: "apple", chance: 0.005 }, platform: true, isLeaves: true },
   BEDROCK: { id: 8, texture: "bedrock.png", color: "#404040", unbreakable: true },
   DIAMOND: { id: 10, texture: "diamond_ore.png", color: "#33e3c2", hardness: 3, drop: "diamond", tool: "pickaxe", needsTool: true, minLevel: 3 },
   WATER: { id: 11, texture: "water.png", color: "rgb(40, 100, 230)", liquid: true, unbreakable: true },
@@ -90,8 +93,34 @@ const BLOCK_TYPES = {
   MOSSY_COBBLESTONE: { id: 23, texture: "mossy_cobblestone.png", color: "#6b7a5a", hardness: 2, blastResistance: 6, drop: "mossy_cobblestone", tool: "pickaxe", needsTool: true },
   SPAWNER: { id: 26, texture: "spawner.png", color: "#24363f", hardness: 5, tool: "pickaxe", needsTool: true, seeThrough: true },
   REDSTONE: { id: 24, texture: "redstone_ore.png", color: "#a3211b", hardness: 3, drop: "redstone", dropCount: [4, 5], tool: "pickaxe", needsTool: true, minLevel: 3 },
+  WOOL: { id: 27, texture: "white_wool.png", color: "#e9ecec", hardness: 0.8, drop: "wool", tool: "shears" },
+  SANDSTONE: { id: 32, texture: "sandstone.png", color: "#d8cb9b", hardness: 0.8, drop: "sandstone", tool: "pickaxe", needsTool: true },
+  SPRUCE_LOG: { id: 33, texture: "spruce_log.png", color: "#3b2912", hardness: 2, drop: "spruce_log", tool: "axe", platform: true },
+  SPRUCE_LEAVES: { id: 34, texture: "spruce_leaves.png", color: "#3d6b45", hardness: 0.2, drop: "spruce_leaves", tool: "shears", noDropWith: "axe", platform: true, isLeaves: true },
+  SPRUCE_PLANKS: { id: 35, texture: "spruce_planks.png", color: "#735530", hardness: 2, blastResistance: 3, drop: "spruce_planks", tool: "axe" },
+  DANDELION: { id: 36, texture: "dandelion.png", color: "#ffec4f", drop: "dandelion", hardness: 0, passable: true, canStay: (col, row) => canPlantStay(col, row) },
+  POPPY: { id: 37, texture: "poppy.png", color: "#ed302c", drop: "poppy", hardness: 0, passable: true, canStay: (col, row) => canPlantStay(col, row) },
+  CORNFLOWER: { id: 38, texture: "cornflower.png", color: "#466aeb", drop: "cornflower", hardness: 0, passable: true, canStay: (col, row) => canPlantStay(col, row) },
+  OXEYE_DAISY: { id: 39, texture: "oxeye_daisy.png", color: "#f5f5f0", drop: "oxeye_daisy", hardness: 0, passable: true, canStay: (col, row) => canPlantStay(col, row) },
+  SHORT_GRASS: { id: 40, texture: "short_grass.png", color: "#6fa045", canCover: true, hardness: 0, passable: true, canStay: (col, row) => canPlantStay(col, row) },
+  DEAD_BUSH: { id: 41, texture: "dead_bush.png", color: "#946428", drop: "stick", dropCount: [0, 2], canCover: true, hardness: 0, passable: true, canStay: (col, row) => canDeadBushStay(col, row) },
+  CACTUS: { id: 42, texture: "cactus_side.png", color: "#5a8f2d", hardness: 0.4, drop: "cactus", seeThrough: true, isSmaller: true, canStay: (col, row) => canCactusStay(col, row) },
   SUGAR_CANE: { id: 25, texture: "sugar_cane.png", color: "#8fc46a", hardness: 0, drop: "sugar_cane", passable: true, canStay: (col, row) => canCaneStay(col, row) },
 };
+
+// Beds are two blocks wide, and can have the head on the left or on the right
+const BED_HALVES = [
+  ["BED_HEAD_LEFT", 28, "white_bed_head_west.png", 1, false],
+  ["BED_FOOT_LEFT", 29, "white_bed_foot_west.png", 1, true],
+  ["BED_HEAD_RIGHT", 30, "white_bed_head_east.png", -1, false],
+  ["BED_FOOT_RIGHT", 31, "white_bed_foot_east.png", -1, true],
+];
+for (const [name, id, texture, bedSide, isBedFoot] of BED_HALVES) {
+  BLOCK_TYPES[name] = {
+    id, texture, bedSide, isBedFoot, color: "#dfe3e3", hardness: 0.2, drop: "bed", particlesFrom: "PLANKS",
+    passable: true, isSmaller: true, canStay: (col, row) => isBedWhole(col, row), use: (target) => useBed(target),
+  };
+}
 
 const BLOCKS = {}; // name to id, like BLOCKS.DIRT
 const blocksById = [];
@@ -110,6 +139,11 @@ function getBlockType(id) {
 // Air and liquids, which other blocks can take the place of
 function isReplaceable(id) {
   return id === BLOCKS.AIR || Boolean(id !== undefined && getBlockType(id).liquid);
+}
+
+// Also plants that are in the way of building something
+function canPlaceInto(id) {
+  return isReplaceable(id) || Boolean(id !== undefined && getBlockType(id).canCover);
 }
 
 // Blocks that stop you from every side. Air, liquids, platforms and torches don't

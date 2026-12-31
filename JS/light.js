@@ -8,7 +8,7 @@ const MAX_LIGHT = 15;
 const DARKEST = 0.07; // brightness at light level 0, so you can still see a tiny bit
 
 // Light of every block close to the player, in one long list. Made new every world tick
-const light = { firstCol: 0, width: 0, sky: null, block: null, held: null, shown: null };
+const light = { firstCol: 0, width: 0, sky: null, block: null, held: null, shown: null, darkness: 0 };
 
 function getLightIndex(col, row) {
   return (col - light.firstCol) * GRID_HEIGHT + row;
@@ -18,11 +18,16 @@ function hasLight(col, row) {
   return col >= light.firstCol && col < light.firstCol + light.width && row >= 0 && row < GRID_HEIGHT;
 }
 
+// How bright the sky makes this block right now. light.sky is always for daytime
+function getSkyLevel(i) {
+  return Math.max(0, light.sky[i] - light.darkness);
+}
+
 // The brightest of daylight and lamps. For blocks far away it's 0
 function getLightLevel(col, row) {
   if (!hasLight(col, row)) return 0;
   const i = getLightIndex(col, row);
-  return Math.max(light.sky[i], light.block[i]);
+  return Math.max(getSkyLevel(i), light.block[i]);
 }
 
 // What you see. A torch in the hand counts here, but it doesn't keep monsters away
@@ -39,18 +44,33 @@ function calculateBrightness(level) {
 
 const BRIGHTNESS = Array.from({ length: MAX_LIGHT + 1 }, (_, level) => calculateBrightness(level));
 
+// Daylight fades slowly, so there are levels in between
+function getBrightness(level) {
+  const lower = Math.floor(level);
+  if (lower === level) return BRIGHTNESS[level];
+  return BRIGHTNESS[lower] + (BRIGHTNESS[lower + 1] - BRIGHTNESS[lower]) * (level - lower);
+}
+
 // How much of the light comes from torches and furnaces, from 0 to 1. They have a warm color
 function getWarmth(col, row) {
   if (!hasLight(col, row)) return 0;
   const i = getLightIndex(col, row);
-  return Math.max(0, light.block[i] - light.sky[i], light.held[i] - light.sky[i]) / MAX_LIGHT;
+  return Math.max(0, light.block[i] - getSkyLevel(i), light.held[i] - getSkyLevel(i)) / MAX_LIGHT;
+}
+
+// From 0 to 1, for places under the night sky that no lamp reaches
+function getMoonlight(col, row) {
+  if (light.darkness === 0 || !hasLight(col, row)) return 0;
+  const i = getLightIndex(col, row);
+  const lamp = Math.max(light.block[i], light.held[i]) / MAX_LIGHT;
+  return (light.sky[i] / MAX_LIGHT) * (light.darkness / NIGHT_DARKNESS) * (1 - lamp);
 }
 
 //--------------------------------------------
 // Spreading
 // Leaves, water and ice take away 1 of the skylight that falls through them
 function dimsSkylight(id) {
-  return id === BLOCKS.LEAVES || id === BLOCKS.WATER || id === BLOCKS.ICE;
+  return Boolean(getBlockType(id).isLeaves) || id === BLOCKS.WATER || id === BLOCKS.ICE;
 }
 
 // Goes on from every cell in the queue, for as long as it makes the next one brighter
@@ -78,14 +98,14 @@ function addSkylight() {
   for (let col = light.firstCol; col < light.firstCol + light.width; col++) {
     let level = MAX_LIGHT;
     // Light only has to spread from where the ground starts, everything above is bright already
-    const groundRow = Math.min(wallTopRows[col - 1], wallTopRows[col], wallTopRows[col + 1]) - 1;
+    const groundRow = Math.min(getHighestWallRow(col - 1), getHighestWallRow(col), getHighestWallRow(col + 1)) - 1;
     for (let row = 0; row < GRID_HEIGHT; row++) {
       if (!isSeeThrough(col, row)) {
         level = 0;
         continue;
       }
       // Without a wall behind it, the sky shines in from the back
-      if (getWallBlock(col, row) === null) level = MAX_LIGHT;
+      if (isOpenBehind(col, row)) level = MAX_LIGHT;
       else if (level > 0 && dimsSkylight(world[col][row])) level--;
       if (level === 0) continue;
       light.sky[getLightIndex(col, row)] = level;
@@ -123,17 +143,18 @@ function addHeldLight() {
 
 // Solid blocks are as bright as the brightest open block that touches them
 function getBlockBrightness(col, row) {
-  if (isSeeThrough(col, row)) return BRIGHTNESS[getShownLevel(col, row)];
+  if (isSeeThrough(col, row)) return getBrightness(getShownLevel(col, row));
   let level = getShownLevel(col, row);
   for (let c = col - 1; c <= col + 1; c++) {
     for (let r = row - 1; r <= row + 1; r++) {
       if (hasLight(c, r) && isSeeThrough(c, r)) level = Math.max(level, getShownLevel(c, r));
     }
   }
-  return BRIGHTNESS[level];
+  return getBrightness(level);
 }
 
 function updateLight() {
+  light.darkness = getSkyDarkness();
   const { firstCol, lastCol } = getActiveCols();
   const width = lastCol - firstCol + 1;
   light.firstCol = firstCol;

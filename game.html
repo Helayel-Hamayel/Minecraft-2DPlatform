@@ -8,12 +8,16 @@
     <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/styles_game.css">
     <link rel="stylesheet" href="css/styles_MC.css">
+    <link rel="stylesheet" href="css/styles_guide.css">
+    <link rel="stylesheet" href="css/styles_worlds.css">
+    <link rel="stylesheet" href="css/styles_advancements.css">
     <link rel="stylesheet" href="css/fonts.css">
     <script src="JS/common.js" defer></script>
     <!-- Order matters: each file uses the ones above it -->
     <script src="JS/pictures.js" defer></script>
     <script src="JS/blocks.js" defer></script>
     <script src="JS/items.js" defer></script>
+    <script src="JS/saves.js" defer></script>
     <script src="JS/terrain.js" defer></script>
     <script src="JS/caves.js" defer></script>
     <script src="JS/world.js" defer></script>
@@ -21,9 +25,12 @@
     <script src="JS/fog.js" defer></script>
     <script src="JS/skin.js" defer></script>
     <script src="JS/walls.js" defer></script>
+    <script src="JS/sky.js" defer></script>
     <script src="JS/light.js" defer></script>
     <script src="JS/torches.js" defer></script>
     <script src="JS/sugar_cane.js" defer></script>
+    <script src="JS/plants.js" defer></script>
+    <script src="JS/grass.js" defer></script>
     <script src="JS/attached.js" defer></script>
     <script src="JS/render.js" defer></script>
     <script src="JS/camera.js" defer></script>
@@ -36,20 +43,28 @@
     <script src="JS/falling.js" defer></script>
     <script src="JS/input.js" defer></script>
     <script src="JS/health.js" defer></script>
+    <script src="JS/beds.js" defer></script>
     <script src="JS/hunger.js" defer></script>
     <script src="JS/mobs.js" defer></script>
+    <script src="JS/sheep.js" defer></script>
     <script src="JS/arrows.js" defer></script>
     <script src="JS/explosions.js" defer></script>
     <script src="JS/monsters.js" defer></script>
     <script src="JS/mob_models.js" defer></script>
     <script src="JS/map.js" defer></script>
     <script src="JS/music.js" defer></script>
+    <script src="JS/advancements.js" defer></script>
+    <script src="JS/advancement_tree.js" defer></script>
+    <script src="JS/guide.js" defer></script>
+    <script src="JS/world_save.js" defer></script>
+    <script src="JS/world_list.js" defer></script>
     <script src="JS/game.js" defer></script>
 </head>
     <body>
         <canvas id="gameCanvas"></canvas>
 
         <section class="hud-container">
+            <span id="message"></span>
             <section class="status-bars">
                 <section id="hearts"></section>
                 <section class="right-bars">
@@ -104,12 +119,67 @@
             <span id="itemTooltip"></span>
         </section>
 
+        <section id="worldScreen">
+            <span class="world-title">Select World</span>
+            <section class="world-center"><section id="worldList"></section></section>
+            <section class="world-buttons">
+                <section>
+                    <a class="mc-button medium" id="playWorld" href="#"><span>Play Selected World</span></a>
+                    <a class="mc-button medium" id="createWorld" href="#"><span>Create New World</span></a>
+                </section>
+                <section>
+                    <a class="mc-button small" id="renameWorld" href="#"><span>Edit</span></a>
+                    <a class="mc-button small" id="deleteWorld" href="#"><span>Delete</span></a>
+                    <a class="mc-button small resetPage" id="leaveWorlds" href="index.html"><span>Back</span></a>
+                </section>
+            </section>
+
+            <section id="worldDialog">
+                <span id="dialogTitle"></span>
+                <span id="dialogText"></span>
+                <label class="name-box">World Name
+                    <input id="worldName" type="text" maxlength="32" autocomplete="off" spellcheck="false">
+                </label>
+                <section class="dialog-buttons">
+                    <a class="mc-button medium" id="dialogConfirm" href="#"><span></span></a>
+                    <a class="mc-button medium" id="dialogCancel" href="#"><span>Cancel</span></a>
+                </section>
+            </section>
+        </section>
+
+        <section id="toast">
+            <canvas id="toastIcon" width="16" height="16"></canvas>
+            <section>
+                <span id="toastTitle"></span>
+                <span id="toastName"></span>
+            </section>
+        </section>
+
+        <section id="advancements">
+            <section class="tree-window">
+                <section class="tree-title">
+                    <span>Advancements</span>
+                    <span id="advancementCount"></span>
+                    <a id="closeAdvancements" href="#">x</a>
+                </section>
+                <section class="tree-area">
+                    <canvas id="advancementTree"></canvas>
+                    <section id="advancementTip"></section>
+                </section>
+            </section>
+        </section>
+
         <section id="gameMenu"> 
             <span>Game Menu</span>
             <a class="mc-button" id="btgButton" href="#"><span>Back to Game</span></a>
-            <a class="mc-button resetPage" id="restartButton" href="game.html"><span>Restart</span></a>
+            <a class="mc-button" id="advancementsButton" href="#"><span>Advancements</span></a>
+            <a class="mc-button" id="guideButton" href="#"><span>How to Play</span></a>
             <a class="mc-button" id="songButton" href="#"><span>Song Playing: Sweden</span></a>
-            <a class="mc-button resetPage" id="mainMenuButton" href="index.html"><span>Return to Main Menu</span></a>
+            <a class="mc-button resetPage" id="mainMenuButton" href="index.html"><span>Save and Quit to Title</span></a>
+        </section>
+
+        <section id="sleepScreen">
+            <a class="mc-button" id="leaveBedButton" href="#"><span>Leave Bed</span></a>
         </section>
 
         <section id="deathScreen">

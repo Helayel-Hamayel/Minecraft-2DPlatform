@@ -11,7 +11,7 @@ const arrows = [];
 
 // shooter is a mob, or null for the player
 function shootArrow(x, y, vx, vy, damage, shooter) {
-  arrows.push({ x, y, previousX: x, previousY: y, vx, vy, damage, shooter, isStuck: false, life: ARROW_LIFE });
+  arrows.push({ x, y, startX: x, previousX: x, previousY: y, vx, vy, damage, shooter, isStuck: false, life: ARROW_LIFE });
 }
 
 //--------------------------------------------
@@ -34,6 +34,7 @@ function hitWithArrow(arrow, x, y) {
   if (hurtMob(mob, arrow.damage)) {
     mob.push = pushTo * 3;
     if (!arrow.shooter) alertMob(mob, pushTo);
+    if (!arrow.shooter && mob.isDead) noteKill(mob, arrow);
   }
   return true;
 }

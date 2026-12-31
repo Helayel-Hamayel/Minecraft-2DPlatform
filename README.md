@@ -14,15 +14,20 @@ A lightweight, browser-based 2D recreation of Minecraft built from scratch using
 * **Furnaces & Chests:** Smelt iron, sand, cobblestone and logs with six kinds of fuel, also while the furnace is closed. Chests hold 27 stacks. Breaking either one drops everything inside.
 * **Health:** 10 hearts, with fall damage from more than 5 blocks up and drowning after 15 seconds under water. When you die, everything you carry drops where it happened.
 * **Hunger:** Sprinting, jumping, mining and healing make you hungry. A full stomach heals you, an empty one slowly hurts, and below 3.5 drumsticks you can't sprint. Hold right click to eat.
-* **Animals:** Herds of pigs and cows wander around, climb hills, swim, avoid cliffs and run away when hit. They drop meat to cook in a furnace, and look different in cold and warm biomes. Every tool has its own damage and recovery time.
+* **Advancement Tree:** 19 things worth trying, like killing a skeleton from 30 blocks away or getting a creeper to blow up its friends. They sit on a real tree that grows leaves as you earn them, with roots down in the caves. Some are secret.
+* **Mixed Biomes:** Meadows with fields of flowers, snow with spruce trees and frozen lakes, and deserts with cacti that hurt, all in one world. Pigs and cows look different depending on where they come from.
+* **Beds:** Three wool and three planks. Sleep through the night if no monsters are close, and wake up at home when you die.
+* **Sheep & Shears:** Shear sheep for wool. They eat grass to grow it back, and the grass spreads over the dirt again.
+* **Animals:** Herds of pigs, cows and sheep wander around, climb hills, swim, avoid cliffs and run away when hit. They drop meat to cook in a furnace, and look different in cold and warm biomes. Every tool has its own damage and recovery time.
 * **Fog:** Underground is black until you get there. Digging shows the open space around you and one block into the walls, and places you leave behind turn darker.
 * **Fair View:** The game always shows the same part of the world, so zooming out in the browser or using a bigger window doesn't let you see further.
-* **Background Walls:** Dug-out ground leaves a darker dirt, sand or stone wall behind it, so tunnels feel like they are inside the earth.
+* **Background Walls:** Dug-out ground leaves a darker dirt, sand or stone wall behind it, so tunnels feel like they are inside the earth. Hold `Alt` to build your own from any full block, for houses with windows of glass. Without light it gets dark inside, and monsters can show up.
+* **Day & Night:** A day takes 20 minutes, like in Minecraft. The sun and the moon with its eight phases cross the sky, sunsets turn orange, and stars come out at night. After dark, monsters show up outside until the sun burns them in the morning.
 * **Light & Torches:** Caves are dark. Skylight shines down shafts and fades sideways, and torches and burning furnaces light up the rest, with the same light levels as Minecraft. Torches stand on the floor, lean on blocks or hang on the background wall, and water washes them away. A torch in your hand lights the way too, but only placed ones keep monsters away.
 * **Caves & Treasure:** Winding tunnels and big rooms run through the whole underground, with slopes leading down from the surface. Next to the caves are mossy cobblestone dungeons, each with a chest full of random loot and a zombie or skeleton spawner.
 * **Map & Compass:** Craft paper from sugar cane and a compass from iron and redstone, then put them together into a map. Right click to start it, and it fills in with everything you explore while holding it. The compass points back to where you started.
 * **Sugar Cane:** Grows next to lakes, up to 3 blocks tall. You can plant it anywhere close to water.
-* **Zombies:** They show up where it is completely dark, hunt you when they see you, and burn under the open sky. Torches keep them away. Every dungeon has a spawner that keeps making more until you light it up or break it.
+* **Zombies:** They show up in the dark, hunt you when they see you, and burn in the sun. Torches keep them away. Every dungeon has a spawner that keeps making more until you light it up or break it.
 * **Skeletons:** Keep their distance and shoot arrows at you. They drop bones, arrows and sometimes their bow.
 * **Creepers:** Sneak up on you, flash white and blow up, together with the ground around them. Walk away in time and they calm down again.
 * **Bow & Arrows:** Hold right click to pull the bow and let go to shoot. A full pull does the most damage, and you can pick your arrows up again.
@@ -41,14 +46,12 @@ A lightweight, browser-based 2D recreation of Minecraft built from scratch using
 ## 📸 Visual Demonstration
 
 ### Main Title Screen
-The game kicks off with a classic title dashboard. Before jumping into the world, you can pick the biome you want to play in.
+The game kicks off with a classic title dashboard. Before jumping into the world, you pick a saved world or create a new one. The *How to Play* window shows every key, tool and recipe, and it is in the pause menu too.
 
 ![Main Game Menu](docs/main_menu.webp)
 
-### Custom Setup & Biome Selection
-Choose the biome for your endless world:
-
-![Biome Selection Screen](docs/biome_selection.webp)
+### Saved Worlds
+Create as many worlds as you like, rename them or delete them. Every new world starts in a random biome. They save by themselves every 30 seconds, when you pause and when you leave, and stay in the browser you played them in.
 
 ### Gameplay & Mining Mechanics
 Mine and build elements safely inside a precision-calculated interaction boundary centered around the player asset:
@@ -69,6 +72,7 @@ Mine and build elements safely inside a precision-calculated interaction boundar
 | **Crouch Jump** | Hold `Crouch` while in the air |
 | **Mine Voxel Element** | `Left Click` | 
 | **Place Selected Item** | `Right Click` | 
+| **Build Background Wall** | Hold `Alt` + `Right Click`, or `Alt` + `Left Click` to break one | 
 | **Attack** | `Left Click` on an animal | 
 | **Start a Map** | `Right Click` with an empty map in your hand | 
 | **Shoot** | Hold `Right Click` with a bow, then let go | 
