@@ -7,6 +7,7 @@ let worldTickCounter = 0;
 
 // One physics step
 function update() {
+  loadColumnsAround(getPlayerCol());
   if (!health.isDead) {
     updatePlayer();
     updatePose();
@@ -14,12 +15,19 @@ function update() {
   updateHealth();
   stepsSinceAttack++;
   updateMobs();
+  updateArrows();
+  updatePuffs();
 
   worldTickCounter++;
   if (worldTickCounter >= WORLD_TICK) {
     updateWater();
     startFalling();
+    updateAttachedBlocks();
+    growSugarCane();
     updateFog();
+    updateLight();
+    updateCompass();
+    updateMap();
     worldTickCounter = 0;
   }
   updateFallingBlocks();
@@ -31,9 +39,13 @@ function update() {
   updateParticles();
   updateCamera();
 
-  mouse.worldX = mouse.x + camera.x;
-  mouse.worldY = mouse.y + camera.y;
-  if (!health.isDead) updateMining();
+  mouse.worldX = mouse.x + follow.x;
+  mouse.worldY = mouse.y + follow.y;
+  if (!health.isDead) {
+    updateMapItem();
+    updateBow();
+    updateMining();
+  }
 }
 
 //--------------------------------------------
@@ -46,12 +58,20 @@ let accumulator = 0;
 let previous = null;
 
 function snapshot() {
-  return { px: player.x, py: player.y, cx: camera.x, cy: camera.y };
+  // The feet, because the head moves when crouching
+  return { px: player.x, feetY: player.y + player.height, cx: camera.x, cy: camera.y };
+}
+
+// Show the player's new place right away, instead of gliding there from the old one
+function jumpCamera() {
+  centerCamera();
+  updateCamera();
+  previous = null;
 }
 
 function restore(s) {
   player.x = s.px;
-  player.y = s.py;
+  player.y = s.feetY - player.height;
   camera.x = s.cx;
   camera.y = s.cy;
 }
@@ -89,7 +109,7 @@ document.querySelectorAll('.mc-button:not(.resetPage)').forEach((item) => {
 });
 
 onClick(document.getElementById("restartButton"), (e) => {
-  delayAndPlay(e, 0, "game.html" + window.location.search); // keep biome and size
+  delayAndPlay(e, 0, "game.html" + window.location.search); // keep the biome
 });
 
 onClick(document.getElementById("mainMenuButton"), (e) => {
@@ -104,9 +124,9 @@ onClick(document.getElementById("titleScreenButton"), (e) => {
 // Start
 window.addEventListener("resize", resize);
 resize();
-generateWorld();
-spawnClouds();
 placePlayerAtSpawn();
+jumpCamera();
+spawnClouds();
 spawnFirstMobs();
 startFog();
 requestAnimationFrame(loop);

@@ -58,8 +58,36 @@ canvas { display: block;
 }
 
 /* The hotbar would only peek out from behind these screens */
-body:has(#inventoryScreen.active, #gameMenu.active, #deathScreen.active) .hud-container {
+body:has(#inventoryScreen.active, #gameMenu.active, #deathScreen.active) :is(.hud-container, #mapPanel) {
     display: none;
+}
+
+/* Map in your hand, on the right above the hotbar */
+#mapPanel {
+    --size: min(52vh, 40vw);
+    display: none;
+    position: fixed;
+    right: 2vw;
+    bottom: calc(56px * var(--gui));
+    width: var(--size);
+    height: var(--size);
+    padding: calc(var(--size) * 0.05); /* paper edge, as wide as in Minecraft */
+    box-sizing: border-box;
+    background: url('../assets/images/map/map_background.png') center / 100% 100%;
+    image-rendering: pixelated;
+    pointer-events: none;
+    z-index: 9998;
+}
+
+#mapPanel.active {
+    display: block;
+}
+
+#mapCanvas {
+    display: block;
+    background: none; /* unexplored parts show the paper */
+    width: 100%;
+    height: 100%;
 }
 
 /* Hearts on the left, food on the right with air bubbles above it */
@@ -129,16 +157,29 @@ body:has(#inventoryScreen.active, #gameMenu.active, #deathScreen.active) .hud-co
     --lost: url('../assets/images/hud/heart_half_blinking.png');
 }
 
+#food {
+    --empty: url('../assets/images/hud/food_empty.png');
+    --half: url('../assets/images/hud/food_half.png');
+    --full: url('../assets/images/hud/food_full.png');
+}
+
+/* Green after eating something bad */
+#food.sick {
+    --empty: url('../assets/images/hud/food_empty_hunger.png');
+    --half: url('../assets/images/hud/food_half_hunger.png');
+    --full: url('../assets/images/hud/food_full_hunger.png');
+}
+
 #food > section {
-    background: url('../assets/images/hud/food_empty.png');
+    background: var(--empty);
 }
 
 #food > .full {
-    background: url('../assets/images/hud/food_full.png'), url('../assets/images/hud/food_empty.png');
+    background: var(--full), var(--empty);
 }
 
 #food > .half {
-    background: url('../assets/images/hud/food_half.png'), url('../assets/images/hud/food_empty.png');
+    background: var(--half), var(--empty);
 }
 
 #bubbles > .bubble {

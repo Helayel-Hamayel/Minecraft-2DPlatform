@@ -5,6 +5,7 @@ const START_SATURATION = 5;
 const MIN_FOOD_TO_SPRINT = 7;
 const MIN_FOOD_TO_HEAL = 18;
 const EAT_STEPS = 96; // 1.6 seconds
+const SICK_STEPS = 30 * 60;
 const METER = player.height / 1.8; // Steve is 1.8 meters tall, in pixels
 
 const hunger = {
@@ -14,6 +15,7 @@ const hunger = {
   timer: 0, // steps until the next bit of healing or starving
   eatSteps: 0, // how long the player has been eating
   eatingItem: null,
+  sickSteps: 0, // left with food poisoning, which makes you hungrier
 };
 
 function resetHunger() {
@@ -21,6 +23,7 @@ function resetHunger() {
   hunger.saturation = START_SATURATION;
   hunger.exhaustion = 0;
   hunger.timer = 0;
+  hunger.sickSteps = 0;
   stopEating();
 }
 
@@ -31,17 +34,22 @@ function addExhaustion(amount) {
 }
 
 function canSprint() {
-  return hunger.food >= MIN_FOOD_TO_SPRINT && !isEating();
+  return hunger.food >= MIN_FOOD_TO_SPRINT && !isEating() && !isPullingBow();
 }
 
 function isSprinting() {
-  return Boolean(keys["ShiftLeft"] || keys["ShiftRight"]) && canSprint();
+  return Boolean(keys["ShiftLeft"] || keys["ShiftRight"]) && canSprint() && !(isCrouched() && player.grounded);
 }
 
 function updateExhaustion() {
   const meters = Math.abs(player.vx) / METER;
   if (isTouchingWater(player.y, player.y + player.height)) addExhaustion(meters * 0.01);
   else if (isSprinting()) addExhaustion(meters * 0.1);
+
+  if (hunger.sickSteps > 0) {
+    hunger.sickSteps--;
+    addExhaustion(0.1 / 60);
+  }
 
   if (hunger.exhaustion < 4) return;
   hunger.exhaustion -= 4;
@@ -115,6 +123,7 @@ function updateEating() {
 
   hunger.food = Math.min(MAX_FOOD, hunger.food + food.points);
   hunger.saturation = Math.min(hunger.food, hunger.saturation + food.saturation);
+  if (food.sickChance && Math.random() < food.sickChance) hunger.sickSteps = SICK_STEPS;
   useActiveItem();
   stopEating();
 }

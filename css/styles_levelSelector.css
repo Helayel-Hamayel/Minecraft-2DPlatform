@@ -121,54 +121,9 @@ body {
     color: rgba(187, 187, 187, 1.0);
 }
 
-/*-- WORLD DIMENSION INPUTS ------------------*/
+/*-- PLAY BUTTON ------------------*/
 .bottomSection {
     display: flex;
-    align-items: flex-end;
     justify-content: center;
-    gap: calc(16 * var(--px));
     padding: calc(5 * var(--px));
 }
-
-.world-options {
-    display: flex;
-    gap: calc(6 * var(--px)); /* Spacing between Width box and Height box */
-}
-
-.input-group {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: calc(2 * var(--px));
-}
-
-.input-group label {
-    font-size: calc(7 * var(--px));
-    text-shadow: var(--px) var(--px) #000;
-}
-
-.input-group input {
-    width: calc(34 * var(--px));
-    height: calc(16 * var(--px));
-    font-size: calc(8 * var(--px));
-    text-align: center;
-    background-color: #222;
-    border: var(--px) solid #555;
-    color: #fff;
-    outline: none;
-}
-
-/* Classic Minecraft focus border highlight */
-.input-group input:focus {
-    border-color: #fff;
-    background-color: #111;
-}
-
-/* Remove default browser spinner arrows from number input */
-.input-group input::-webkit-outer-spin-button,
-.input-group input::-webkit-inner-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-}
-
-

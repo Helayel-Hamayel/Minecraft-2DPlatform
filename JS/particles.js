@@ -24,6 +24,29 @@ function spawnParticle(type, x, y, vx, vy) {
   });
 }
 
+// Small glowing squares in one color, also bright in the dark
+function spawnSpark(color, x, y, vx, vy, gravity) {
+  if (settings.lowLagMode || particles.length >= MAX_PARTICLES) return;
+  const life = 15 + Math.random() * 20;
+  particles.push({ color, gravity, x, y, previousX: x, previousY: y, vx, vy, size: 3 + Math.random() * 3, life });
+}
+
+const FLAME_COLORS = ["#ffd84a", "#ff9a2e", "#f2561d"];
+
+// Rises instead of falling
+function spawnFlame(x, y) {
+  const color = FLAME_COLORS[Math.floor(Math.random() * FLAME_COLORS.length)];
+  spawnSpark(color, x, y, Math.random() * 0.6 - 0.3, -0.5 - Math.random() * 0.6, -0.01);
+}
+
+function spawnCriticalSparks(mob) {
+  for (let i = 0; i < 12; i++) {
+    const x = mob.x + Math.random() * mob.width;
+    const y = mob.y + mob.height * Math.random() * 0.6;
+    spawnSpark("#f5e6b8", x, y, Math.random() * 4 - 2, -Math.random() * 3, PARTICLE_GRAVITY);
+  }
+}
+
 // While mining: single bits from a side of the block that is open
 function spawnMiningParticle({ col, row, type }) {
   const openSides = [[-1, 0], [1, 0], [0, -1], [0, 1]].filter(([sideCol, sideRow]) => {
@@ -61,7 +84,7 @@ function updateParticles() {
       continue;
     }
 
-    particle.vy += PARTICLE_GRAVITY;
+    particle.vy += particle.gravity ?? PARTICLE_GRAVITY;
     const nextX = particle.x + particle.vx;
     const nextY = particle.y + particle.vy;
     const isBlocked = (x, y) => isSolidForDrops(Math.floor(x / BLOCK_SIZE), Math.floor(y / BLOCK_SIZE));
@@ -78,12 +101,18 @@ function updateParticles() {
   }
 }
 
-function drawParticles(blend) {
+// The glowing ones are drawn on their own, after the darkness
+function drawParticles(blend, isGlowing = false) {
   for (const particle of particles) {
-    const { image, textureX, textureY, size } = particle;
-    if (!isPictureReady(image)) continue;
+    const { image, color, textureX, textureY, size } = particle;
+    if (Boolean(color) !== isGlowing || (image && !isPictureReady(image))) continue;
     const x = particle.previousX + (particle.x - particle.previousX) * blend - size / 2;
     const y = particle.previousY + (particle.y - particle.previousY) * blend - size;
-    ctx.drawImage(image, textureX, textureY, 4, 4, x, y, size, size);
+    if (image) {
+      ctx.drawImage(image, textureX, textureY, 4, 4, x, y, size, size);
+    } else if (!isHidden(Math.floor(particle.x / BLOCK_SIZE), Math.floor(particle.y / BLOCK_SIZE))) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, size, size);
+    }
   }
 }

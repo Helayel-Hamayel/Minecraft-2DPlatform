@@ -52,7 +52,8 @@ const SCROLL_PER_SLOT = 50;
 let scrolled = 0;
 
 window.addEventListener("wheel", (e) => {
-  if (isPaused || isInventoryOpen || health.isDead || e.ctrlKey || e.deltaY === 0) return;
+  if (isPaused || isInventoryOpen || health.isDead || e.deltaY === 0) return;
+  if (e.ctrlKey) e.preventDefault(); // crouching, not zooming the browser
 
   const isWholeNotch = e.deltaMode !== 0 || Math.abs(e.deltaY) >= SCROLL_PER_SLOT;
   scrolled = isWholeNotch ? Math.sign(e.deltaY) * SCROLL_PER_SLOT : scrolled + e.deltaY;
@@ -60,10 +61,11 @@ window.addEventListener("wheel", (e) => {
 
   selectSlot((activeSlotIndex + Math.sign(scrolled) + HOTBAR_SIZE) % HOTBAR_SIZE);
   scrolled = 0;
-});
+}, { passive: false });
 
 //--------------------------------------------
 // Keyboard
+// Ctrl: Crouch
 // L  : Swap between textures and flat colors
 // E  : Open or close the inventory
 // Q  : Throw one of the selected item, or the whole stack with Ctrl
@@ -87,8 +89,21 @@ function toggleInventory(open, screen = "inventory", container = null) {
   mouse.breakProgress = 0;
 }
 
+// Crouching with Ctrl turns other keys into browser shortcuts, like Ctrl + D for a bookmark
+const GAME_KEYS = /^(Key[WASDEQL]|Digit[1-9]|Numpad[1-9]|Space|Arrow\w+)$/;
+
+// Browsers don't let a page stop Ctrl + W, but it can make them ask before closing the tab
+window.addEventListener("beforeunload", (e) => {
+  if (keys["ControlLeft"] || keys["ControlRight"]) e.preventDefault();
+});
+
+// Keys let go of while another window is open are never heard, so they would get stuck
+window.addEventListener("blur", () => {
+  for (const code in keys) keys[code] = false;
+});
+
 window.addEventListener("keydown", (e) => {
-  if (e.code === "KeyQ" && e.ctrlKey) e.preventDefault(); // closes some browsers
+  if (e.ctrlKey && GAME_KEYS.test(e.code)) e.preventDefault();
   if (health.isDead) return;
 
   if (e.code === "KeyE" && !e.repeat && !isPaused) {

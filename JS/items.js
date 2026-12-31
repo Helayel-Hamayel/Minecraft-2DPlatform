@@ -3,12 +3,15 @@
 // icon  : picture in assets/images
 // block : name in BLOCK_TYPES, for items you can place
 // fuel  : how many seconds it burns in a furnace
-// food  : points fill the drumsticks (2 each), saturation is how long it keeps you full
+// isSingle : doesn't stack
+// food  : points fill the drumsticks (2 each), saturation is how long it keeps you full,
+//         and sickChance is how often it gives you food poisoning
 
 const ITEMS = {
   dirt: { name: "Dirt", icon: "blocks/dirt.png", block: "DIRT" },
   stone: { name: "Stone", icon: "blocks/stone.png", block: "STONE" },
   cobblestone: { name: "Cobblestone", icon: "blocks/cobblestone.png", block: "COBBLESTONE" },
+  mossy_cobblestone: { name: "Mossy Cobblestone", icon: "blocks/mossy_cobblestone.png", block: "MOSSY_COBBLESTONE" },
   iron: { name: "Iron Ore", icon: "blocks/iron_ore.png", block: "IRON" },
   wood: { name: "Oak Log", icon: "blocks/oak_log.png", block: "WOOD", fuel: 15 },
   leaves: { name: "Leaves", icon: "blocks/oak_leaves.png", block: "LEAVES" },
@@ -20,6 +23,8 @@ const ITEMS = {
   furnace: { name: "Furnace", icon: "blocks/furnace_front.png", block: "FURNACE" },
   chest: { name: "Chest", icon: "blocks/chest.png", block: "CHEST", fuel: 15 },
   glass: { name: "Glass", icon: "blocks/glass.png", block: "GLASS" },
+  torch: { name: "Torch", icon: "blocks/torch.png", block: "TORCH" },
+  sugar_cane: { name: "Sugar Cane", icon: "items/sugar_cane.png", block: "SUGAR_CANE" },
 
   stick: { name: "Stick", icon: "items/stick.png", fuel: 5 },
   coal: { name: "Coal", icon: "items/coal.png", fuel: 80 },
@@ -27,8 +32,20 @@ const ITEMS = {
   iron_ingot: { name: "Iron Ingot", icon: "items/iron_ingot.png" },
   diamond: { name: "Diamond", icon: "items/diamond.png" },
   leather: { name: "Leather", icon: "items/leather.png" },
+  redstone: { name: "Redstone Dust", icon: "items/redstone.png" },
+  arrow: { name: "Arrow", icon: "items/arrow.png" },
+  bow: { name: "Bow", icon: "items/bow.png", isSingle: true, durability: 384, fuel: 15 },
+  string: { name: "String", icon: "items/string.png" },
+  bone: { name: "Bone", icon: "items/bone.png" },
+  gunpowder: { name: "Gunpowder", icon: "items/gunpowder.png" },
+  paper: { name: "Paper", icon: "items/paper.png" },
+  compass: { name: "Compass", icon: "items/compass_00.png" }, // map.js turns the needle
+  map: { name: "Empty Map", icon: "items/map.png" },
+  filled_map: { name: "Map", icon: "items/filled_map.png", isSingle: true },
 
+  rotten_flesh: { name: "Rotten Flesh", icon: "items/rotten_flesh.png", food: { points: 4, saturation: 0.8, sickChance: 0.8 } },
   apple: { name: "Apple", icon: "items/apple.png", food: { points: 4, saturation: 2.4 } },
+  bread: { name: "Bread", icon: "items/bread.png", food: { points: 5, saturation: 6 } },
   porkchop: { name: "Raw Porkchop", icon: "items/porkchop.png", food: { points: 3, saturation: 1.8 } },
   cooked_porkchop: { name: "Cooked Porkchop", icon: "items/cooked_porkchop.png", food: { points: 8, saturation: 12.8 } },
   beef: { name: "Raw Beef", icon: "items/beef.png", food: { points: 3, saturation: 1.8 } },
@@ -83,6 +100,7 @@ class Item {
     this.isStackable = isStackable;
     this.count = 1;
     this.durability = null; // blocks left before it breaks, only for tools
+    this.mapId = null; // which map it shows, only for filled maps
   }
 
   canStackWith(other) {
@@ -94,6 +112,7 @@ class Item {
     const part = new Item(this.id, this.name, this.icon, this.blockId, this.isStackable);
     part.count = amount;
     part.durability = this.durability;
+    part.mapId = this.mapId;
     this.count -= amount;
     return part;
   }
@@ -102,7 +121,7 @@ class Item {
 function createItem(id, count = 1) {
   const type = ITEMS[id];
   const blockId = type.block ? BLOCKS[type.block] : null;
-  const item = new Item(id, type.name, type.icon, blockId, !type.tool);
+  const item = new Item(id, type.name, type.icon, blockId, !type.tool && !type.isSingle);
   item.count = count;
   if (type.durability) item.durability = type.durability;
   return item;
@@ -127,4 +146,9 @@ function getWeapon(item) {
   const { damage, recovery, hitWear } = TOOL_KINDS[toolType];
   const material = ITEMS[item.id].level - 1;
   return { damage: damage[material], recovery: recovery[material], wear: hitWear };
+}
+
+// The picture to show right now. Only the compass changes
+function getItemIcon(item) {
+  return item.id === "compass" ? getCompassIcon() : item.icon;
 }

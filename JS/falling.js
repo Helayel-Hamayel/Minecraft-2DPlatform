@@ -9,7 +9,8 @@ const fallingBlocks = [];
 // Turn every unsupported block into a falling one. Goes from the bottom up,
 // so a whole column starts falling together
 function startFalling() {
-  for (let col = 1; col < WORLD_WIDTH - 1; col++) {
+  const { firstCol, lastCol } = getActiveCols();
+  for (let col = firstCol; col <= lastCol; col++) {
     for (let row = GRID_HEIGHT - 2; row >= 0; row--) {
       const id = world[col][row];
       if (!getBlockType(id).falls || !isReplaceable(world[col][row + 1])) continue;
@@ -47,7 +48,9 @@ function updateFallingBlocks() {
     block.y += block.vy;
 
     const rowBelow = Math.floor((block.y + BLOCK_SIZE) / BLOCK_SIZE);
-    if (isReplaceable(world[block.col][rowBelow])) continue;
+    // It falls through torches too, but can't land in one and turns into an item
+    const idBelow = world[block.col][rowBelow];
+    if (isReplaceable(idBelow) || (idBelow !== undefined && getBlockType(idBelow).passable)) continue;
 
     landBlock(block, rowBelow - 1);
     fallingBlocks.splice(i, 1);

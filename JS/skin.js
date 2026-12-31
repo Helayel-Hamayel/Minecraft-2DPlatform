@@ -6,7 +6,7 @@ const skinImage = new Image();
 skinImage.src = "assets/images/player/skin.png";
 
 // Darker copy for the far arms and legs, so they don't blend into the near ones
-function createDarkCopy(image) {
+function createDarkCopy(image, darkness = 0.3) {
   const copy = document.createElement("canvas");
   const draw = () => {
     copy.width = image.naturalWidth;
@@ -14,7 +14,7 @@ function createDarkCopy(image) {
     const copyCtx = copy.getContext("2d");
     copyCtx.drawImage(image, 0, 0);
     copyCtx.globalCompositeOperation = "source-atop";
-    copyCtx.fillStyle = "rgba(0, 0, 0, 0.3)";
+    copyCtx.fillStyle = `rgba(0, 0, 0, ${darkness})`;
     copyCtx.fillRect(0, 0, copy.width, copy.height);
   };
   if (image.complete && image.naturalWidth > 0) draw();
@@ -42,6 +42,7 @@ const SKIN_PARTS = {
 //--------------------------------------------
 // Animation state, updated once per physics step
 const SWING_STEPS = 18; // length of one arm swing
+const CROUCH_CHANGE = 0.3; // how fast it goes down and up
 
 const pose = {
   facing: 1, // 1 is right, -1 is left
@@ -50,6 +51,8 @@ const pose = {
   walkAmount: 0, // 0 standing still, 1 walking, more when sprinting
   swing: 0, // steps left in the arm swing
   age: 0,
+  crouch: 0, // 0 standing, 1 fully crouched
+  feetOffset: 0, // where the feet still are while they get pulled up in a crouch jump
 };
 
 // Called when mining, placing or throwing something
@@ -60,6 +63,12 @@ function swingArm() {
 function updatePose() {
   pose.age++;
   if (pose.swing > 0) pose.swing--;
+  pose.crouch += ((isCrouched() ? 1 : 0) - pose.crouch) * CROUCH_CHANGE;
+  pose.feetOffset *= 1 - CROUCH_CHANGE;
+  if (Math.abs(pose.crouch - Math.round(pose.crouch)) < 0.01) {
+    pose.crouch = Math.round(pose.crouch);
+    pose.feetOffset = 0;
+  }
 
   // Legs move with the distance walked, and slow down smoothly
   const speed = Math.abs(player.vx);
@@ -104,13 +113,21 @@ function drawRotated(target, x, y, angle, draw) {
 function drawHeldItem(target) {
   const item = getActiveItem();
   if (!item) return;
-  const icon = getPicture(item.icon);
+  const icon = getPicture(getItemIcon(item));
   if (!isPictureReady(icon)) return;
 
   target.save();
   target.translate(0, 9 * SKIN_SCALE); // the hand
   target.scale(pose.facing, 1);
-  if (item.blockId !== null) {
+  if (item.id === "bow") {
+    // Along the arm while aiming, and just carried otherwise
+    target.rotate(isPullingBow() ? Math.PI / 2 : 0.3);
+    drawBow(target, bow.pullSteps, 45);
+  } else if (item.blockId === BLOCKS.TORCH) {
+    // Leaning forward, with the end in the hand
+    target.rotate(0.9);
+    target.drawImage(icon, -18, -33, 36, 36);
+  } else if (item.blockId !== null) {
     target.drawImage(icon, -3, -6, 18, 18);
   } else {
     // Mirrored along the handle, because icons have the blade on the player's side
@@ -121,7 +138,31 @@ function drawHeldItem(target) {
   target.restore();
 }
 
-// Side view. x and y are the top middle of the player
+// Legs are two halves with a knee, so they can bend. In skin pixels, angles from straight down
+const HALF_LEG = 6;
+const CROUCHED_LEGS = { near: { thigh: 1.6, shin: -0.75 }, far: { thigh: 0.95, shin: -1.4 } };
+const CROUCH_LEAN = 0.7; // of the back
+
+function drawLegHalf(target, name, side, half, image) {
+  SKIN_PARTS[name][side].forEach(([skinX, skinY], layer) => {
+    const grow = layer * 0.5;
+    const overlap = half === 1 ? 1 : 0; // no gap at the knee
+    target.drawImage(
+      image, skinX, skinY + half * HALF_LEG - overlap, 4, HALF_LEG + overlap,
+      (-2 - grow) * SKIN_SCALE, -overlap * SKIN_SCALE,
+      (4 + grow * 2) * SKIN_SCALE, (HALF_LEG + overlap) * SKIN_SCALE,
+    );
+  });
+}
+
+function drawBentLeg(target, name, side, hipX, hipY, thigh, shin, image) {
+  const kneeX = hipX + Math.sin(thigh) * HALF_LEG;
+  const kneeY = hipY + Math.cos(thigh) * HALF_LEG;
+  drawRotated(target, kneeX * pose.facing, kneeY, shin, () => drawLegHalf(target, name, side, 1, image));
+  drawRotated(target, hipX * pose.facing, hipY, thigh, () => drawLegHalf(target, name, side, 0, image));
+}
+
+// Side view. x and y are the top middle of the player when standing
 function drawSkin(target, x, y) {
   const side = pose.facing === 1 ? "right" : "left";
   const near = side; // the side you see is also the one closest to you
@@ -137,22 +178,41 @@ function drawSkin(target, x, y) {
   target.imageSmoothingEnabled = false;
   target.translate(Math.floor(x), Math.floor(y));
 
+  // Crouching bends the knees, and everything above them follows
+  const { near: nearBend, far: farBend } = CROUCHED_LEGS;
+  const legHeight = (Math.cos(nearBend.thigh * pose.crouch) + Math.cos(nearBend.shin * pose.crouch)) * HALF_LEG;
+  const lean = CROUCH_LEAN * pose.crouch;
+  const hipX = -3 * pose.crouch;
+  const hipY = 32 - legHeight - 1.5 * pose.crouch; // tilted feet reach lower
+  const neckX = (hipX + Math.sin(lean) * 12) * pose.facing;
+  const neckY = hipY - Math.cos(lean) * 12;
+  const shoulderX = neckX - Math.sin(lean) * 2 * pose.facing;
+  const shoulderY = neckY + Math.cos(lean) * 2;
+
   const drawLimb = (name, pivotX, pivotY, topOffset, angle, image, extra) =>
     drawRotated(target, pivotX, pivotY, angle, () => {
       if (extra) extra();
       drawSkinPart(target, name, side, 0, topOffset, SKIN_SCALE, image);
     });
 
-  drawLimb(`${far}Arm`, 0, 10, -2, step + breathing, darkSkin);
-  drawLimb(`${far}Leg`, 0, 20, 0, -step, darkSkin);
-  drawLimb(`${near}Leg`, 0, 20, 0, step);
-  drawLimb("body", 0, 8, 0, 0);
-  drawLimb("head", 0, 8, -8, -pose.lookAngle);
+  const aiming = isPullingBow() ? Math.PI / 2 - pose.lookAngle : 0; // both arms
+  drawLimb(`${far}Arm`, shoulderX, shoulderY, -2, aiming || step + breathing, darkSkin);
+  if (pose.crouch === 0) {
+    drawLimb(`${far}Leg`, 0, 20, 0, -step, darkSkin);
+    drawLimb(`${near}Leg`, 0, 20, 0, step);
+  } else {
+    const farThigh = farBend.thigh * pose.crouch - step;
+    const nearThigh = nearBend.thigh * pose.crouch + step;
+    drawBentLeg(target, `${far}Leg`, side, hipX, hipY, farThigh, farBend.shin * pose.crouch - step, darkSkin);
+    drawBentLeg(target, `${near}Leg`, side, hipX, hipY, nearThigh, nearBend.shin * pose.crouch + step, skinImage);
+  }
+  drawLimb("body", neckX, neckY, 0, -lean);
+  drawLimb("head", neckX, neckY + pose.crouch * 1.5, -8, -pose.lookAngle);
 
   // Eating brings the food up to the mouth
   const eating = isEating() ? 1.5 + Math.sin(hunger.eatSteps * 0.6) * 0.12 : 0;
-  const armAngle = eating || -step * 0.8 - breathing + holding + swing;
-  drawLimb(`${near}Arm`, 0, 10, -2, armAngle, skinImage, () => drawHeldItem(target));
+  const armAngle = eating || aiming || -step * 0.8 - breathing + holding + swing;
+  drawLimb(`${near}Arm`, shoulderX, shoulderY, -2, armAngle, skinImage, () => drawHeldItem(target));
   target.restore();
 }
 

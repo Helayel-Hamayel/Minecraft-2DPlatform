@@ -10,26 +10,27 @@
 const FOG_RADIUS = 10; // blocks
 const FOG_MAX_PATH = 16; // how far around corners you can see
 const FOG_FADE = 0.08; // how quickly it appears, per step
-const EXPLORED_LIGHT = 0.4; // 0 is black, 1 is normal
+const EXPLORED_LIGHT = 0.5; // 0 is black, 1 is as bright as when you are there
 
 const HIDDEN = 0;
 const EXPLORED = 1;
 const VISIBLE = 2;
 
-const fogSize = WORLD_WIDTH * GRID_HEIGHT;
-const fogState = new Uint8Array(fogSize);
-const fogLight = new Float32Array(fogSize); // what is drawn right now, follows fogState smoothly
+// Both by column, like the world itself
+const fogState = {};
+const fogLight = {}; // what is drawn right now, follows fogState smoothly
 
-function fogIndex(col, row) {
-  return row * WORLD_WIDTH + col;
+function addFogColumn(col) {
+  fogState[col] = new Uint8Array(GRID_HEIGHT);
+  fogLight[col] = new Float32Array(GRID_HEIGHT);
 }
 
 function isInsideWorld(col, row) {
-  return col >= 0 && col < WORLD_WIDTH && row >= 0 && row < GRID_HEIGHT;
+  return isLoaded(col) && row >= 0 && row < GRID_HEIGHT;
 }
 
 function isHidden(col, row) {
-  return isInsideWorld(col, row) && fogState[fogIndex(col, row)] === HIDDEN;
+  return isInsideWorld(col, row) && fogState[col][row] === HIDDEN;
 }
 
 // Air, water, trees and glass don't block the view
@@ -44,21 +45,21 @@ function isSeeThrough(col, row) {
 function showAround(col, row) {
   for (let c = col - 1; c <= col + 1; c++) {
     for (let r = row - 1; r <= row + 1; r++) {
-      if (isInsideWorld(c, r)) fogState[fogIndex(c, r)] = VISIBLE;
+      if (isInsideWorld(c, r)) fogState[c][r] = VISIBLE;
     }
   }
 }
 
 // Everything with nothing above it is always visible
-function showUnderSky() {
-  for (let col = 0; col < WORLD_WIDTH; col++) {
+function showUnderSky({ firstCol, lastCol }) {
+  for (let col = firstCol; col <= lastCol; col++) {
     for (let row = 0; row < GRID_HEIGHT && isSeeThrough(col, row); row++) showAround(col, row);
   }
 }
 
 // Spreads from the player through open space, one block further each round
 function showAroundPlayer() {
-  const middleCol = Math.floor((player.x + player.width / 2) / BLOCK_SIZE);
+  const middleCol = getPlayerCol();
   const topRow = Math.floor(player.y / BLOCK_SIZE);
   const bottomRow = Math.floor((player.y + player.height - 1) / BLOCK_SIZE);
   const middleRow = (topRow + bottomRow) / 2;
@@ -66,9 +67,10 @@ function showAroundPlayer() {
   let edge = [];
 
   const visit = (col, row, next) => {
-    if (!isInsideWorld(col, row) || seen.has(fogIndex(col, row)) || !isSeeThrough(col, row)) return;
+    const key = `${col},${row}`;
+    if (!isInsideWorld(col, row) || seen.has(key) || !isSeeThrough(col, row)) return;
     if (Math.hypot(col - middleCol, row - middleRow) > FOG_RADIUS) return;
-    seen.add(fogIndex(col, row));
+    seen.add(key);
     next.push([col, row]);
     showAround(col, row);
   };
@@ -87,26 +89,41 @@ function showAroundPlayer() {
 }
 
 function updateFog() {
-  for (let i = 0; i < fogSize; i++) {
-    if (fogState[i] === VISIBLE) fogState[i] = EXPLORED;
+  const cols = getActiveCols();
+  for (let col = cols.firstCol; col <= cols.lastCol; col++) {
+    const states = fogState[col];
+    for (let row = 0; row < GRID_HEIGHT; row++) {
+      if (states[row] === VISIBLE) states[row] = EXPLORED;
+    }
   }
-  showUnderSky();
+  showUnderSky(cols);
   showAroundPlayer();
 }
 
 const FOG_LIGHTS = [0, EXPLORED_LIGHT, 1]; // by state
 
-function fadeFog() {
-  for (let i = 0; i < fogSize; i++) {
-    const difference = FOG_LIGHTS[fogState[i]] - fogLight[i];
-    if (difference !== 0) fogLight[i] += Math.max(-FOG_FADE, Math.min(FOG_FADE, difference));
+// What gets drawn is the fog and the light (light.js) together.
+// amount is the biggest change allowed, 1 is instant
+function fadeFog(amount = FOG_FADE) {
+  const { firstCol, lastCol } = getActiveCols();
+  for (let col = firstCol; col <= lastCol; col++) {
+    const states = fogState[col];
+    const lights = fogLight[col];
+    if (!hasLight(col, 0)) continue; // new land, it gets light on the next world tick
+    for (let row = 0; row < GRID_HEIGHT; row++) {
+      const state = states[row];
+      const target = state === HIDDEN ? 0 : FOG_LIGHTS[state] * light.shown[getLightIndex(col, row)];
+      const difference = target - lights[row];
+      if (difference !== 0) lights[row] += Math.max(-amount, Math.min(amount, difference));
+    }
   }
 }
 
-// Start of the game, without the fade
+// After spawning somewhere, without the fade
 function startFog() {
   updateFog();
-  for (let i = 0; i < fogSize; i++) fogLight[i] = FOG_LIGHTS[fogState[i]];
+  updateLight();
+  fadeFog(1);
 }
 
 //--------------------------------------------
@@ -114,28 +131,53 @@ function startFog() {
 // One pixel per block, drawn much bigger so the edges turn soft
 const fogCanvas = document.createElement("canvas");
 const fogCtx = fogCanvas.getContext("2d");
-fogCanvas.width = WORLD_WIDTH;
-fogCanvas.height = GRID_HEIGHT;
-const fogPixels = fogCtx.createImageData(WORLD_WIDTH, GRID_HEIGHT);
+let fogPixels = null;
 
 function drawFog({ startCol, endCol, startRow, endRow }) {
-  for (let i = 0; i < fogSize; i++) fogPixels.data[i * 4 + 3] = (1 - fogLight[i]) * 255;
+  // One block extra on every side, so the soft edges line up while the camera moves
+  const firstCol = startCol - 1;
+  const firstRow = startRow - 1;
+  const width = endCol - startCol + 3;
+  const height = endRow - startRow + 3;
+  if (!fogPixels || fogCanvas.width !== width || fogCanvas.height !== height) {
+    fogCanvas.width = width;
+    fogCanvas.height = height;
+    fogPixels = fogCtx.createImageData(width, height);
+  }
+
+  for (let x = 0; x < width; x++) {
+    const lights = fogLight[firstCol + x];
+    for (let y = 0; y < height; y++) {
+      const row = firstRow + y;
+      let brightness = lights && row < GRID_HEIGHT ? lights[row] : 0;
+      if (row < 0) brightness = 1;
+      const i = (y * width + x) * 4;
+      const warmth = getWarmth(firstCol + x, row) * brightness;
+      // Darkness is black, and lamps put an orange glow over it that is strongest up close
+      const glow = warmth * 0.2;
+      const alpha = 1 - brightness * (1 - glow);
+      fogPixels.data[i] = (glow / alpha || 0) * 255;
+      fogPixels.data[i + 1] = (glow / alpha || 0) * 130;
+      fogPixels.data[i + 2] = (glow / alpha || 0) * 30;
+      fogPixels.data[i + 3] = alpha * 255;
+    }
+  }
   fogCtx.putImageData(fogPixels, 0, 0);
 
   ctx.save();
   ctx.imageSmoothingEnabled = !settings.lowLagMode;
-  ctx.drawImage(fogCanvas, 0, 0, WORLD_WIDTH * BLOCK_SIZE, GRID_HEIGHT * BLOCK_SIZE);
+  ctx.drawImage(fogCanvas, firstCol * BLOCK_SIZE, firstRow * BLOCK_SIZE, width * BLOCK_SIZE, height * BLOCK_SIZE);
 
   // The soft edge would let ores shine through, so hidden blocks are painted over completely
   ctx.fillStyle = "#000";
   for (let row = startRow; row <= endRow; row++) {
-    let first = -1; // start of a row of hidden blocks, to draw them in one go
+    let first = null; // start of a row of hidden blocks, to draw them in one go
     for (let col = startCol; col <= endCol + 1; col++) {
       const hidden = col <= endCol && isHidden(col, row);
-      if (hidden && first === -1) first = col;
-      if (hidden || first === -1) continue;
+      if (hidden && first === null) first = col;
+      if (hidden || first === null) continue;
       ctx.fillRect(first * BLOCK_SIZE, row * BLOCK_SIZE, (col - first) * BLOCK_SIZE, BLOCK_SIZE);
-      first = -1;
+      first = null;
     }
   }
   ctx.restore();

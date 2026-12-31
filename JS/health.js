@@ -18,24 +18,26 @@ const health = {
 };
 
 //--------------------------------------------
-// Getting hurt
+// Getting hurt. Returns false if it did nothing
 function hurtPlayer(amount, message) {
-  if (health.isDead || health.hurtTimer > 0) return;
+  if (health.isDead || health.hurtTimer > 0) return false;
 
   health.points = Math.max(0, health.points - amount);
   health.hurtTimer = HURT_STEPS;
   addExhaustion(0.1);
+  shakeCamera(0.6);
   if (health.points === 0) killPlayer(message);
+  return true;
 }
 
 // Falling hurts more the further it is, and water breaks the fall
 function updateFalling() {
   const inWater = isTouchingWater(player.y, player.y + player.height);
-  if (inWater || player.y < health.fallStartY) health.fallStartY = player.y;
+  if (inWater || getStandingY() < health.fallStartY) health.fallStartY = getStandingY();
   if (!player.grounded) return;
 
-  const blocks = (player.y - health.fallStartY) / BLOCK_SIZE;
-  health.fallStartY = player.y;
+  const blocks = (getStandingY() - health.fallStartY) / BLOCK_SIZE;
+  health.fallStartY = getStandingY();
   const damage = Math.ceil(blocks - SAFE_FALL_BLOCKS);
   if (damage > 0) hurtPlayer(damage, damage > 4 ? "Steve fell from a high place" : "Steve hit the ground too hard");
 }
@@ -104,6 +106,7 @@ function killPlayer(message) {
   toggleInventory(false); // also lets go of every key
   health.isDead = true;
   stopEating();
+  stopPulling();
   health.deadSteps = 0;
   dropInventory();
   setDeathScreen(true, message);
@@ -114,23 +117,37 @@ function getTopRow(col) {
   return world[col].findIndex((id) => id !== BLOCKS.AIR);
 }
 
-// Stands the player on the ground in the middle of the world, or as close to it as possible
+// You start without anything, so there has to be some wood close by
+function isTreeNear(col) {
+  for (let distance = 0; distance <= 24; distance++) {
+    if (hasTree(col - distance) || hasTree(col + distance)) return true;
+  }
+  return false;
+}
+
+const spawnPoint = { x: 0, y: 0 }; // in pixels, the compass points here
+
+// Stands the player on solid ground, as close to column 0 as possible
 function placePlayerAtSpawn() {
-  const middle = Math.floor(WORLD_WIDTH / 2);
-  let spawnCol = middle;
-  for (let i = 0; i < WORLD_WIDTH; i++) {
-    const col = middle + (i % 2 === 0 ? i / 2 : -(i + 1) / 2);
-    if (col < 1 || col > WORLD_WIDTH - 2) continue;
-    if (isSolidBlock(world[col][getTopRow(col)])) {
+  let spawnCol = 0;
+  for (let i = 0; i < 1000; i++) {
+    const col = i % 2 === 0 ? i / 2 : -(i + 1) / 2;
+    if (!isLoaded(col)) loadColumnsAround(col);
+    if (isTreeNear(col) && isSolidBlock(world[col][getTopRow(col)])) {
       spawnCol = col;
       break;
     }
   }
+  loadColumnsAround(spawnCol);
+  player.height = STAND_HEIGHT;
 
   player.x = spawnCol * BLOCK_SIZE + (BLOCK_SIZE - player.width) / 2;
   player.y = Math.max(0, getTopRow(spawnCol) * BLOCK_SIZE - player.height) - 0.01;
   player.vx = 0;
   player.vy = 0;
+  player.push = 0;
+  spawnPoint.x = player.x;
+  spawnPoint.y = player.y;
   health.fallStartY = player.y;
 }
 
@@ -141,6 +158,8 @@ function respawnPlayer() {
   health.isDead = false;
   resetHunger();
   placePlayerAtSpawn();
+  jumpCamera();
+  startFog();
   setDeathScreen(false);
 }
 
@@ -221,7 +240,8 @@ function renderHealth() {
   const isBlinking = Math.floor(bars.blinkSteps / (STEPS_PER_TICK * 3)) % 2 === 1;
 
   // Only touch the page when something looks different
-  const current = [points, food, bubbles, isPopping, isBlinking, bars.lostPoints].join();
+  const isSick = hunger.sickSteps > 0;
+  const current = [points, food, isSick, bubbles, isPopping, isBlinking, bars.lostPoints].join();
   if (current === shownHealth) return;
   shownHealth = current;
 
@@ -230,6 +250,7 @@ function renderHealth() {
     const lost = isBlinking ? getHalf(bars.lostPoints, i) : "";
     heart.className = [getHalf(points, i), lost && `lost-${lost}`].join(" ").trim();
   });
+  foodRow.classList.toggle("sick", isSick);
   [...foodRow.children].forEach((drumstick, i) => {
     drumstick.className = getHalf(food, i);
   });

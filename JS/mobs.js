@@ -1,15 +1,61 @@
-// Animals: how they move, get hit and die (game.html). mob_models.js draws them.
+// Animals and monsters: how they move, get hit and die (game.html). monsters.js has what only
+// monsters do, and mob_models.js draws all of them.
 //
 // width, height : size of the body in pixels
 // health        : same as in Minecraft, 2 per heart
 // walkSpeed     : pixels per step
 // fleeSpeed     : same, while running away after getting hit
 // drops         : what it leaves behind, as [item id, least, most]
+// rareDrop      : something extra, chance goes from 0 to 1
+// isMonster     : hunts the player
+// attack        : how, see ATTACKS in monsters.js. damage is per hit
+// burnsInSun    : takes damage under the open sky
+// sinks         : walks on the ground under water instead of swimming
 
 const MOB_TYPES = {
   pig: { width: 40, height: 48, health: 10, walkSpeed: 0.9, fleeSpeed: 2.2, drops: [["porkchop", 1, 3]] },
   cow: { width: 44, height: 72, health: 10, walkSpeed: 0.8, fleeSpeed: 2.8, drops: [["beef", 1, 3], ["leather", 0, 2]] },
+  zombie: {
+    name: "Zombie",
+    width: 28,
+    height: 95, // a tiny bit less than 3 blocks, to fit in tunnels of that height
+    health: 20,
+    walkSpeed: 2,
+    drops: [["rotten_flesh", 0, 2]],
+    rareDrop: { id: "iron_ingot", chance: 0.025 },
+    isMonster: true,
+    attack: "hit",
+    damage: 3,
+    burnsInSun: true,
+    sinks: true,
+  },
+  skeleton: {
+    name: "Skeleton",
+    width: 28,
+    height: 95,
+    health: 20,
+    walkSpeed: 2,
+    drops: [["bone", 0, 2], ["arrow", 0, 2]],
+    rareDrop: { id: "bow", chance: 0.085 },
+    isMonster: true,
+    attack: "shoot",
+    burnsInSun: true,
+    sinks: true,
+  },
+  creeper: {
+    name: "Creeper",
+    width: 28,
+    height: 77,
+    health: 20,
+    walkSpeed: 2,
+    drops: [["gunpowder", 0, 2]],
+    isMonster: true,
+    attack: "explode",
+    sinks: true,
+  },
 };
+
+const ANIMALS = Object.keys(MOB_TYPES).filter((kind) => !MOB_TYPES[kind].isMonster);
 
 const MOB_JUMP = -7.5; // enough for one block
 const MOB_GRAVITY = 0.6;
@@ -56,6 +102,16 @@ function createMob(kind, centerX, feetY) {
     lookTarget: 0,
     walkCycle: 0,
     walkAmount: 0,
+
+    // Only for monsters
+    huntTimer: 0, // steps left until it forgets about the player
+    attackTimer: 0,
+    swing: 0, // steps left in the arm swing
+    isBurning: false,
+    burnTimer: 0,
+    pullSteps: 0, // how far the bow is pulled
+    fuse: 0, // how close a creeper is to exploding
+    isFuseLit: false,
   };
 }
 
@@ -66,7 +122,6 @@ function getGroundRow(col) {
 
 // Animals live on grass, and on snow in the snowy biome
 function canSpawnMob(kind, col) {
-  if (col < 2 || col > WORLD_WIDTH - 3) return false;
   const groundRow = getGroundRow(col);
   const ground = world[col][groundRow];
   if (ground !== BLOCKS.GRASS && ground !== BLOCKS.SNOW) return false;
@@ -81,29 +136,57 @@ function spawnHerd(kind, cols) {
   if (cols.length === 0) return;
   const middle = cols[Math.floor(Math.random() * cols.length)];
   const near = cols.filter((col) => Math.abs(col - middle) <= 4);
-  const size = WORLD_WIDTH < 40 ? 2 : 3 + Math.floor(Math.random() * 2);
+  const size = 3 + Math.floor(Math.random() * 2);
   for (let i = 0; i < size; i++) {
     const col = near[Math.floor(Math.random() * near.length)];
     mobs.push(createMob(kind, (col + 0.5) * BLOCK_SIZE, getGroundRow(col) * BLOCK_SIZE));
   }
 }
 
-function getSpawnCols(kind) {
-  return world.map((_, col) => col).filter((col) => canSpawnMob(kind, col));
+function getSpawnCols(kind, firstCol, lastCol) {
+  const cols = [];
+  for (let col = firstCol; col <= lastCol; col++) {
+    if (canSpawnMob(kind, col)) cols.push(col);
+  }
+  return cols;
 }
 
-// Every world starts with at least one herd of each
-const HERD_COUNT = Math.max(2, Math.round(WORLD_WIDTH / 30));
+function getLoadedSpawnCols(kind) {
+  const { firstCol, lastCol } = getActiveCols();
+  return getSpawnCols(kind, firstCol, lastCol);
+}
 
-function spawnFirstMobs() {
-  const kinds = Object.keys(MOB_TYPES);
-  for (let i = 0; i < HERD_COUNT; i++) {
-    const kind = kinds[i % kinds.length];
-    spawnHerd(kind, getSpawnCols(kind));
+function countNearbyMobs(kind) {
+  return mobs.filter((mob) => mob.kind === kind && isActive(mob.x)).length;
+}
+
+// The world is split in sections, and some of them get a herd the first time you come close
+const HERD_SECTION = 32;
+const HERD_CHANCE = 0.6;
+const spawnedSections = new Set();
+
+function spawnHerdsInNewLand() {
+  const middle = getPlayerCol();
+  const firstSection = Math.ceil((middle - LOAD_RANGE + 2) / HERD_SECTION);
+  const lastSection = Math.floor((middle + LOAD_RANGE - 2) / HERD_SECTION) - 1;
+  for (let section = firstSection; section <= lastSection; section++) {
+    if (spawnedSections.has(section)) continue;
+    spawnedSections.add(section);
+    if (seededRandom(section, 0, 8) >= HERD_CHANCE) continue;
+    const kind = ANIMALS[Math.floor(seededRandom(section, 0, 9) * ANIMALS.length)];
+    spawnHerd(kind, getSpawnCols(kind, section * HERD_SECTION, (section + 1) * HERD_SECTION - 1));
   }
 }
 
-// New ones show up far away once there are only a few left, so you never run out of food
+// There is always one herd of each close to where you start
+function spawnFirstMobs() {
+  spawnHerdsInNewLand();
+  for (const kind of ANIMALS) {
+    if (countNearbyMobs(kind) === 0) spawnHerd(kind, getLoadedSpawnCols(kind));
+  }
+}
+
+// New ones show up off screen once there are only a few left, so you never run out of food
 const RESPAWN_STEPS = 60 * 60;
 let respawnTimer = 0;
 
@@ -112,13 +195,10 @@ function respawnMobs() {
   if (respawnTimer < RESPAWN_STEPS) return;
   respawnTimer = 0;
 
-  for (const kind of Object.keys(MOB_TYPES)) {
-    if (mobs.filter((mob) => mob.kind === kind).length >= 2) continue;
-    const distance = (col) => Math.abs((col + 0.5) * BLOCK_SIZE - player.x);
-    const cols = getSpawnCols(kind);
-    const offScreen = cols.filter((col) => distance(col) > camera.width / 2 + 3 * BLOCK_SIZE);
-    // Small worlds fit on the screen, so there it only has to be a bit away from you
-    spawnHerd(kind, offScreen.length > 0 ? offScreen : cols.filter((col) => distance(col) > 8 * BLOCK_SIZE));
+  for (const kind of ANIMALS) {
+    if (countNearbyMobs(kind) >= 2) continue;
+    const isOffScreen = (col) => Math.abs(col - getPlayerCol()) > MAX_VIEW_COLS / 2 + 3;
+    spawnHerd(kind, getLoadedSpawnCols(kind).filter(isOffScreen));
     return;
   }
 }
@@ -139,12 +219,12 @@ function isSafeAhead(mob) {
   const frontX = mob.direction > 0 ? mob.x + mob.width + 4 : mob.x - 4;
   const col = Math.floor(frontX / BLOCK_SIZE);
   const feetRow = Math.floor((mob.y + mob.height + 1) / BLOCK_SIZE);
-  if (isWorldEdge(col)) return false;
+  if (!isLoaded(col)) return false;
 
   for (let row = feetRow; row <= feetRow + MOB_SAFE_FALL; row++) {
     if (row < 0) continue;
     if (row >= GRID_HEIGHT) return true;
-    if (world[col][row] === BLOCKS.WATER) return false;
+    if (world[col][row] === BLOCKS.WATER && !MOB_TYPES[mob.kind].sinks) return false;
     if (isSolidForDrops(col, row) || isPlatform(col, row)) return true;
   }
   return false;
@@ -174,7 +254,8 @@ function moveMobSideways(mob, inWater) {
   let speed = mob.fleeTimer > 0 ? type.fleeSpeed : type.walkSpeed;
   if (inWater) speed *= 0.6;
   mob.vx = mob.isDead ? 0 : mob.direction * speed;
-  if (mob.direction !== 0 && !mob.isDead) mob.facing = mob.direction;
+  // Skeletons keep looking at you while they step back
+  if (mob.direction !== 0 && !mob.isDead && mob.pullSteps === 0) mob.facing = mob.direction;
 
   const step = mob.vx + mob.push;
   mob.push *= 0.85;
@@ -194,7 +275,7 @@ function moveMobSideways(mob, inWater) {
 }
 
 function moveMobVertically(mob, inWater) {
-  if (inWater) mob.vy += (-1.2 - mob.vy) * 0.1; // animals swim
+  if (inWater) mob.vy += ((MOB_TYPES[mob.kind].sinks ? 1.5 : -1.2) - mob.vy) * 0.1;
   else mob.vy = Math.min(mob.vy + MOB_GRAVITY, MOB_MAX_FALL);
 
   const oldBottom = mob.y + mob.height;
@@ -221,11 +302,11 @@ function moveMobVertically(mob, inWater) {
 }
 
 // Animals standing inside each other slowly move apart
-function separateMobs() {
-  for (let i = 0; i < mobs.length; i++) {
-    for (let j = i + 1; j < mobs.length; j++) {
-      const a = mobs[i];
-      const b = mobs[j];
+function separateMobs(nearby) {
+  for (let i = 0; i < nearby.length; i++) {
+    for (let j = i + 1; j < nearby.length; j++) {
+      const a = nearby[i];
+      const b = nearby[j];
       if (a.isDead || b.isDead || Math.abs(a.y - b.y) > BLOCK_SIZE) continue;
       const distance = a.x + a.width / 2 - (b.x + b.width / 2);
       if (Math.abs(distance) >= (a.width + b.width) / 2) continue;
@@ -242,7 +323,8 @@ function updateMob(mob) {
   mob.previousY = mob.y;
   if (mob.hurtTimer > 0) mob.hurtTimer--;
   if (mob.isDead) mob.deadSteps++;
-  else chooseWhatToDo(mob);
+  else if (!isMonster(mob) || !hunt(mob)) chooseWhatToDo(mob);
+  if (isMonster(mob) && !mob.isDead) updateMonster(mob);
 
   // A block ended up on top of it: push it up until it's free
   if (isMobInWall(mob.x, mob.y, mob)) {
@@ -262,8 +344,10 @@ function updateMob(mob) {
 }
 
 function updateMobs() {
-  for (const mob of [...mobs]) updateMob(mob);
-  separateMobs();
+  spawnHerdsInNewLand();
+  const nearby = mobs.filter((mob) => isActive(mob.x));
+  nearby.forEach(updateMob);
+  separateMobs(nearby);
 
   for (let i = mobs.length - 1; i >= 0; i--) {
     if (mobs[i].deadSteps < MOB_DEATH_STEPS) continue;
@@ -271,6 +355,7 @@ function updateMobs() {
     mobs.splice(i, 1);
   }
   respawnMobs();
+  updateMonsters();
 }
 
 //--------------------------------------------
@@ -286,8 +371,11 @@ function hurtMob(mob, damage) {
 function killMob(mob) {
   mob.isDead = true;
   mob.direction = 0;
-  for (const [id, least, most] of MOB_TYPES[mob.kind].drops) {
-    const count = least + Math.floor(Math.random() * (most - least + 1));
+  const { drops: list, rareDrop } = MOB_TYPES[mob.kind];
+  const found = list.map(([id, least, most]) => [id, randomCount(least, most)]);
+  if (rareDrop && Math.random() < rareDrop.chance) found.push([rareDrop.id, 1]);
+
+  for (const [id, count] of found) {
     if (count === 0) continue;
     const vx = Math.random() * 2 - 1;
     spawnDrop(createItem(id, count), mob.x + mob.width / 2, mob.y + mob.height / 2, vx, -2.5, MINED_PICKUP_DELAY);
@@ -310,15 +398,7 @@ let stepsSinceAttack = 1000;
 
 // Straight line from the player's eyes. Trees don't block it, you can walk through them too
 function canSeePoint(x, y) {
-  const startX = player.x + player.width / 2;
-  const startY = player.y + BLOCK_SIZE / 2;
-  const checks = Math.ceil(Math.hypot(x - startX, y - startY) / 6);
-  for (let i = 1; i <= checks; i++) {
-    const col = Math.floor((startX + ((x - startX) * i) / checks) / BLOCK_SIZE);
-    const row = Math.floor((startY + ((y - startY) * i) / checks) / BLOCK_SIZE);
-    if (isSolidForDrops(col, row)) return false;
-  }
-  return true;
+  return isViewClear(player.x + player.width / 2, player.y + BLOCK_SIZE / 2, x, y);
 }
 
 // The animal under the mouse, if the player can reach it
@@ -338,6 +418,25 @@ function getMouseMob() {
   return Math.hypot(dx, dy) <= ATTACK_REACH && canSeePoint(x, y) ? mob : null;
 }
 
+// Hitting something while falling does half more damage, but not when sprinting or swimming
+const CRITICAL_HIT = 1.5;
+
+function isCriticalHit(charge) {
+  const inWater = isTouchingWater(player.y, player.y + player.height);
+  return charge > 0.9 && player.vy > 0 && !player.grounded && !inWater && !isSprinting();
+}
+
+// Animals run away, and monsters now know where you are
+function alertMob(mob, awayFromPlayer) {
+  mob.lookTarget = 0;
+  if (isMonster(mob)) {
+    mob.huntTimer = REMEMBER_STEPS;
+    return;
+  }
+  mob.direction = mob.isDead ? 0 : awayFromPlayer;
+  mob.fleeTimer = FLEE_STEPS;
+}
+
 // Every click counts as one hit. Clicking faster than the weapon recovers does less damage
 function attackWithMouse() {
   const item = getActiveItem();
@@ -346,14 +445,15 @@ function attackWithMouse() {
   stepsSinceAttack = 0;
 
   const mob = getMouseMob();
-  if (!mob || !hurtMob(mob, weapon.damage * (0.2 + 0.8 * charge * charge))) return;
+  const isCritical = isCriticalHit(charge);
+  const damage = weapon.damage * (0.2 + 0.8 * charge * charge) * (isCritical ? CRITICAL_HIT : 1);
+  if (!mob || !hurtMob(mob, damage)) return;
+  if (isCritical) spawnCriticalSparks(mob);
 
   const awayFromPlayer = mob.x + mob.width / 2 >= player.x + player.width / 2 ? 1 : -1;
   mob.push = awayFromPlayer * 5;
   if (mob.grounded) mob.vy = -4;
-  mob.direction = mob.isDead ? 0 : awayFromPlayer;
-  mob.fleeTimer = FLEE_STEPS;
-  mob.lookTarget = 0;
+  alertMob(mob, awayFromPlayer);
   addExhaustion(0.1);
 
   if (getToolType(item)) {

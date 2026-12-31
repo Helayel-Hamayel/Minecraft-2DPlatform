@@ -81,7 +81,7 @@ function throwFromSlot(index, isWholeStack) {
 // Drawing the slots
 // Put an item's picture and count inside an element
 function drawItem(element, item, count = item.count) {
-  const picture = createPictureElement(item.icon);
+  const picture = createPictureElement(getItemIcon(item));
   picture.classList.add("item-icon");
   element.appendChild(picture);
   drawDurability(element, item);
