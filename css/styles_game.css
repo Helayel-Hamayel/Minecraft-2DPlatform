@@ -58,8 +58,162 @@ canvas { display: block;
 }
 
 /* The hotbar would only peek out from behind these screens */
-body:has(#inventoryScreen.active, #gameMenu.active) .hud-container {
+body:has(#inventoryScreen.active, #gameMenu.active, #deathScreen.active) :is(.hud-container, #mapPanel) {
     display: none;
+}
+
+/* Map in your hand, on the right above the hotbar */
+#mapPanel {
+    --size: min(52vh, 40vw);
+    display: none;
+    position: fixed;
+    right: 2vw;
+    bottom: calc(56px * var(--gui));
+    width: var(--size);
+    height: var(--size);
+    padding: calc(var(--size) * 0.05); /* paper edge, as wide as in Minecraft */
+    box-sizing: border-box;
+    background: url('../assets/images/map/map_background.png') center / 100% 100%;
+    image-rendering: pixelated;
+    pointer-events: none;
+    z-index: 9998;
+}
+
+#mapPanel.active {
+    display: block;
+}
+
+#mapCanvas {
+    display: block;
+    background: none; /* unexplored parts show the paper */
+    width: 100%;
+    height: 100%;
+}
+
+/* Hearts on the left, food on the right with air bubbles above it */
+.status-bars {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    width: 182px;
+    margin-bottom: 2px;
+}
+
+#hearts,
+#food,
+#bubbles {
+    display: flex;
+}
+
+/* Food fills up from right to left */
+#food {
+    flex-direction: row-reverse;
+    margin-top: 1px;
+}
+
+/* 9 pixels wide, but only 8 apart like in Minecraft */
+#hearts > section,
+#food > section,
+#bubbles > section {
+    width: 9px;
+    height: 9px;
+    margin-left: -1px;
+}
+
+#hearts > section:first-child,
+#food > section:last-child,
+#bubbles > section:first-child {
+    margin-left: 0;
+}
+
+#hearts {
+    --container: url('../assets/images/hud/heart_container.png');
+}
+
+#hearts.blinking {
+    --container: url('../assets/images/hud/heart_container_blinking.png');
+}
+
+/* From front to back: the health you have, the health you just lost, and the empty heart */
+#hearts > section {
+    --health: none;
+    --lost: none;
+    background: var(--health), var(--lost), var(--container);
+}
+
+#hearts > .full {
+    --health: url('../assets/images/hud/heart_full.png');
+}
+
+#hearts > .half {
+    --health: url('../assets/images/hud/heart_half.png');
+}
+
+#hearts > .lost-full {
+    --lost: url('../assets/images/hud/heart_full_blinking.png');
+}
+
+#hearts > .lost-half {
+    --lost: url('../assets/images/hud/heart_half_blinking.png');
+}
+
+#food {
+    --empty: url('../assets/images/hud/food_empty.png');
+    --half: url('../assets/images/hud/food_half.png');
+    --full: url('../assets/images/hud/food_full.png');
+}
+
+/* Green after eating something bad */
+#food.sick {
+    --empty: url('../assets/images/hud/food_empty_hunger.png');
+    --half: url('../assets/images/hud/food_half_hunger.png');
+    --full: url('../assets/images/hud/food_full_hunger.png');
+}
+
+#food > section {
+    background: var(--empty);
+}
+
+#food > .full {
+    background: var(--full), var(--empty);
+}
+
+#food > .half {
+    background: var(--half), var(--empty);
+}
+
+#bubbles > .bubble {
+    background: url('../assets/images/hud/air.png');
+}
+
+#bubbles > .popping {
+    background: url('../assets/images/hud/air_bursting.png');
+}
+
+#deathScreen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    gap: calc(6 * var(--px));
+    background: linear-gradient(rgba(80, 0, 0, 0.4), rgba(128, 48, 48, 0.65));
+    z-index: 10001;
+}
+
+#deathScreen.active {
+    display: flex;
+}
+
+.death-title {
+    font-size: calc(18 * var(--px));
+    text-shadow: calc(2 * var(--px)) calc(2 * var(--px)) 0 #3f3f3f;
+}
+
+#deathMessage {
+    margin-bottom: calc(14 * var(--px));
+    text-shadow: var(--px) var(--px) 0 #3f3f3f;
 }
 
 .hotbar-wrapper {
@@ -322,8 +476,9 @@ canvas.player-preview {
     box-shadow: inset 1px 1px 0 #373737, inset -1px -1px 0 #ffffff;
 }
 
-/* White highlight over the hovered slot */
-.inventory-window .slot:hover::after {
+/* White highlight over the hovered slot, and over every slot in a drag */
+.inventory-window .slot:hover::after,
+.inventory-window .dragged::after {
     content: "";
     position: absolute;
     inset: 1px;

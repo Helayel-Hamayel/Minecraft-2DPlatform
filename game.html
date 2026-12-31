@@ -14,10 +14,19 @@
     <script src="JS/pictures.js" defer></script>
     <script src="JS/blocks.js" defer></script>
     <script src="JS/items.js" defer></script>
+    <script src="JS/terrain.js" defer></script>
+    <script src="JS/caves.js" defer></script>
     <script src="JS/world.js" defer></script>
     <script src="JS/player.js" defer></script>
+    <script src="JS/fog.js" defer></script>
     <script src="JS/skin.js" defer></script>
+    <script src="JS/walls.js" defer></script>
+    <script src="JS/light.js" defer></script>
+    <script src="JS/torches.js" defer></script>
+    <script src="JS/sugar_cane.js" defer></script>
+    <script src="JS/attached.js" defer></script>
     <script src="JS/render.js" defer></script>
+    <script src="JS/camera.js" defer></script>
     <script src="JS/inventory.js" defer></script>
     <script src="JS/crafting.js" defer></script>
     <script src="JS/containers.js" defer></script>
@@ -26,6 +35,14 @@
     <script src="JS/mining.js" defer></script>
     <script src="JS/falling.js" defer></script>
     <script src="JS/input.js" defer></script>
+    <script src="JS/health.js" defer></script>
+    <script src="JS/hunger.js" defer></script>
+    <script src="JS/mobs.js" defer></script>
+    <script src="JS/arrows.js" defer></script>
+    <script src="JS/explosions.js" defer></script>
+    <script src="JS/monsters.js" defer></script>
+    <script src="JS/mob_models.js" defer></script>
+    <script src="JS/map.js" defer></script>
     <script src="JS/music.js" defer></script>
     <script src="JS/game.js" defer></script>
 </head>
@@ -33,10 +50,21 @@
         <canvas id="gameCanvas"></canvas>
 
         <section class="hud-container">
+            <section class="status-bars">
+                <section id="hearts"></section>
+                <section class="right-bars">
+                    <section id="bubbles"></section>
+                    <section id="food"></section>
+                </section>
+            </section>
             <section class="hotbar-wrapper">
                 <section class="selector" id="selector"></section>
                 <section class="slots-container" id="slots-container"></section>
             </section>
+        </section>
+
+        <section id="mapPanel">
+            <canvas id="mapCanvas"></canvas>
         </section>
 
         <section id="inventoryScreen">
@@ -82,6 +110,13 @@
             <a class="mc-button resetPage" id="restartButton" href="game.html"><span>Restart</span></a>
             <a class="mc-button" id="songButton" href="#"><span>Song Playing: Sweden</span></a>
             <a class="mc-button resetPage" id="mainMenuButton" href="index.html"><span>Return to Main Menu</span></a>
+        </section>
+
+        <section id="deathScreen">
+            <span class="death-title">You Died!</span>
+            <span id="deathMessage"></span>
+            <a class="mc-button" id="respawnButton" href="#"><span>Respawn</span></a>
+            <a class="mc-button resetPage" id="titleScreenButton" href="index.html"><span>Title Screen</span></a>
         </section>
 
         <audio id="game-music" loop>

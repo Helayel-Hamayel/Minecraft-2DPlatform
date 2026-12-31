@@ -23,8 +23,9 @@ function isLineClear(endX, endY, target) {
   let nextRow = dy === 0 ? Infinity : ((row + (dy > 0 ? 1 : 0)) * BLOCK_SIZE - startY) / dy;
 
   while (col !== target.col || row !== target.row) {
-    // Trees the player is standing in don't block the view
-    const isBlocked = world[col] && !isReplaceable(world[col][row]) && !overlapsPlayer({ col, row });
+    // Torches, sugar cane and trees the player is standing in don't block the view
+    const id = world[col] && world[col][row];
+    const isBlocked = isInsideWorld(col, row) && !isReplaceable(id) && !getBlockType(id).passable && !isTreeAroundPlayer(col, row);
     if (isBlocked || Math.min(nextCol, nextRow) > 1) return false;
 
     if (nextCol < nextRow) {
@@ -36,6 +37,10 @@ function isLineClear(endX, endY, target) {
     }
   }
   return true;
+}
+
+function isTreeAroundPlayer(col, row) {
+  return isPlatform(col, row) && overlapsPlayer({ col, row });
 }
 
 // The player can see a block if they can see its middle or any of its sides
@@ -51,7 +56,7 @@ function canSeeBlock(target) {
 function getMouseBlock() {
   const col = Math.floor(mouse.worldX / BLOCK_SIZE);
   const row = Math.floor(mouse.worldY / BLOCK_SIZE);
-  if (col < 0 || col >= WORLD_WIDTH || row < 0 || row >= GRID_HEIGHT) return null;
+  if (!isLoaded(col) || row < 0 || row >= GRID_HEIGHT) return null;
 
   const distance = Math.hypot(
     (col + 0.5) * BLOCK_SIZE - (player.x + player.width / 2),
@@ -63,7 +68,7 @@ function getMouseBlock() {
     row,
     id: world[col][row],
     type: getBlockType(world[col][row]),
-    inReach: distance <= REACH && !isWorldEdge(col) && canSeeBlock({ col, row }),
+    inReach: distance <= REACH && canSeeBlock({ col, row }),
   };
 }
 
@@ -113,27 +118,40 @@ function mineBlock(target) {
 
   const tool = getToolType(item);
   const isDestroyed = tool !== null && type.noDropWith === tool;
-  if (type.drop && canHarvest(type, item) && !isDestroyed) dropFromBlock(createItem(type.drop), col, row);
+  if (type.drop && canHarvest(type, item) && !isDestroyed) {
+    const [least, most] = type.dropCount || [1, 1];
+    dropFromBlock(createItem(type.drop, randomCount(least, most)), col, row);
+  }
+
+  if (type.bonusDrop && !isDestroyed && Math.random() < type.bonusDrop.chance) dropFromBlock(createItem(type.bonusDrop.id), col, row);
 
   spillContainer(col, row);
   spawnBreakParticles(target);
   world[col][row] = BLOCKS.AIR;
   mouse.breakProgress = 0;
   miningDelay = NEXT_BLOCK_DELAY;
+  addExhaustion(0.005);
 
-  if (tool !== null) {
+  // Blocks that break right away don't wear tools down
+  if (tool !== null && type.hardness > 0) {
     if (!wearTool(item)) inventory[activeSlotIndex] = null;
     renderSlots();
   }
 }
 
-// Blocks can't be placed inside the player
+// Blocks can't be placed inside the player or an animal
+function overlapsMob({ col, row }) {
+  const x = col * BLOCK_SIZE;
+  const y = row * BLOCK_SIZE;
+  return mobs.some((mob) => !mob.isDead && x < mob.x + mob.width && x + BLOCK_SIZE > mob.x && y < mob.y + mob.height && y + BLOCK_SIZE > mob.y);
+}
+
 function overlapsPlayer({ col, row }) {
   return (
     col * BLOCK_SIZE < player.x + player.width &&
     (col + 1) * BLOCK_SIZE > player.x &&
     row * BLOCK_SIZE < player.y + player.height &&
-    (row + 1) * BLOCK_SIZE > player.y
+    (row + 1) * BLOCK_SIZE > player.y + HEAD_ROOM
   );
 }
 
@@ -146,10 +164,22 @@ function hasNeighborBlock({ col, row }) {
   });
 }
 
+// Is there something to attach this block to?
+function hasSupport(item, target) {
+  const { canStay } = getBlockType(item.blockId);
+  if (canStay) return target.id === BLOCKS.AIR && canStay(target.col, target.row);
+  return hasNeighborBlock(target);
+}
+
+// Torches and sugar cane are thin enough to stand in the same place
+function isInTheWay(item, target) {
+  return !getBlockType(item.blockId).passable && (overlapsPlayer(target) || overlapsMob(target));
+}
+
 function placeBlock(target) {
   const item = getActiveItem();
   if (!item || item.blockId === null) return;
-  if (!hasNeighborBlock(target) || overlapsPlayer(target)) return;
+  if (!hasSupport(item, target) || isInTheWay(item, target)) return;
 
   world[target.col][target.row] = item.blockId;
   const { container } = getBlockType(item.blockId);
@@ -163,7 +193,8 @@ function updateMining() {
   if (!mouse.isLeftClicked) miningDelay = 0;
 
   const target = getMouseBlock();
-  if (!target || !target.inReach) {
+  // An animal in front of the block gets hit instead
+  if (!target || !target.inReach || isEating() || isPullingBow() || getMouseMob()) {
     mouse.breakProgress = 0;
     return;
   }

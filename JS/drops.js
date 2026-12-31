@@ -40,27 +40,31 @@ function throwItem(item) {
 //--------------------------------------------
 // Collision
 function isSolidForDrops(col, row) {
-  if (isWorldEdge(col) || row >= GRID_HEIGHT) return true;
+  if (!isLoaded(col) || row >= GRID_HEIGHT) return true;
   if (row < 0) return false;
   return isSolidBlock(world[col][row]);
 }
 
 // Wood and leaves only hold a drop that lands on them from above, same as the player
 function isPlatform(col, row) {
-  if (row < 0 || row >= GRID_HEIGHT || isWorldEdge(col)) return false;
+  if (row < 0 || row >= GRID_HEIGHT || !isLoaded(col)) return false;
   return Boolean(getBlockType(world[col][row]).platform);
 }
 
-// Check every cell the drop would cover at this position
-function dropCells(x, y, test) {
-  const endCol = Math.floor((x + DROP_SIZE) / BLOCK_SIZE);
-  const endRow = Math.floor((y + DROP_SIZE) / BLOCK_SIZE);
+// Check every cell something would cover at this position. Also used by the animals
+function anyCell(x, y, width, height, test) {
+  const endCol = Math.floor((x + width) / BLOCK_SIZE);
+  const endRow = Math.floor((y + height) / BLOCK_SIZE);
   for (let col = Math.floor(x / BLOCK_SIZE); col <= endCol; col++) {
     for (let row = Math.floor(y / BLOCK_SIZE); row <= endRow; row++) {
       if (test(col, row)) return true;
     }
   }
   return false;
+}
+
+function dropCells(x, y, test) {
+  return anyCell(x, y, DROP_SIZE, DROP_SIZE, test);
 }
 
 function moveDrop(drop) {
@@ -108,7 +112,7 @@ function isInWater(drop) {
 // Pull the drop toward the player and collect it on contact.
 // Returns true if the player is pulling it.
 function pullToPlayer(drop) {
-  if (drop.age < drop.pickupDelay || !hasRoomFor(drop.item)) return false;
+  if (health.isDead || drop.age < drop.pickupDelay || !hasRoomFor(drop.item)) return false;
 
   // Closest point of the player's body to the drop
   const centerX = drop.x + DROP_SIZE / 2;
@@ -156,6 +160,7 @@ function mergeDrops() {
 
 function updateDrops() {
   for (const drop of drops) {
+    if (!isActive(drop.x)) continue;
     drop.previousX = drop.x;
     drop.previousY = drop.y;
     drop.age++;
@@ -180,7 +185,7 @@ function drawDrops(blend) {
     if (x + DROP_SIZE < camera.x || x > camera.x + camera.width) continue;
 
     const bob = drop.grounded ? Math.sin(drop.age * 0.08) * 2 - 3 : 0;
-    const icon = getPicture(drop.item.icon);
+    const icon = getPicture(getItemIcon(drop.item));
     if (!isPictureReady(icon)) continue;
 
     // A second copy behind it shows there is more than one

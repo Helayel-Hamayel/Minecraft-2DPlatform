@@ -8,37 +8,34 @@ const settings = {
 };
 
 //--------------------------------------------
-// Camera
-const camera = { x: 0, y: 0, width: canvas.width, height: canvas.height };
+// Camera size. Where it goes is in camera.js
+// You never see more blocks than this, so zooming out in the browser or using a huge
+// window only makes everything bigger instead of showing more of the world
+const MAX_VIEW_COLS = 48;
+const MAX_VIEW_ROWS = 24;
+
+const camera = { x: 0, y: 0, width: 0, height: 0 }; // in world pixels
+let zoom = 1; // screen pixels per world pixel
 
 function resize() {
-  canvas.width = window.innerWidth;
-  canvas.height = Math.min(GRID_HEIGHT * BLOCK_SIZE, window.innerHeight);
+  canvas.width = Math.round(window.innerWidth * window.devicePixelRatio);
+  canvas.height = Math.round(window.innerHeight * window.devicePixelRatio);
+  canvas.style.width = `${window.innerWidth}px`;
+  canvas.style.height = `${window.innerHeight}px`;
   ctx.imageSmoothingEnabled = false; // sharp pixels, resizing the canvas turns it back on
-  camera.width = canvas.width;
-  camera.height = canvas.height;
-}
 
-// Keep the player in the middle, without showing anything outside the world
-function updateCamera() {
-  camera.x = player.x - camera.width / 2 + player.width / 2;
-  camera.y = player.y - camera.height / 2 + player.height / 2;
-
-  camera.x = Math.max(
-    0,
-    Math.min(camera.x, WORLD_WIDTH * BLOCK_SIZE - camera.width),
-  );
-  camera.y = Math.max(
-    0,
-    Math.min(camera.y, GRID_HEIGHT * BLOCK_SIZE - camera.height),
-  );
+  // A block is always a whole number of screen pixels, so there are no gaps between them
+  const blockPixels = Math.ceil(Math.max(canvas.width / MAX_VIEW_COLS, canvas.height / MAX_VIEW_ROWS));
+  zoom = blockPixels / BLOCK_SIZE;
+  camera.width = canvas.width / zoom;
+  camera.height = canvas.height / zoom;
 }
 
 // Columns and rows that are on screen
 function getVisibleCells() {
   return {
-    startCol: Math.max(0, Math.floor(camera.x / BLOCK_SIZE)),
-    endCol: Math.min(WORLD_WIDTH - 1, Math.floor((camera.x + camera.width) / BLOCK_SIZE) + 1),
+    startCol: Math.floor(camera.x / BLOCK_SIZE),
+    endCol: Math.floor((camera.x + camera.width) / BLOCK_SIZE) + 1,
     startRow: Math.max(0, Math.floor(camera.y / BLOCK_SIZE)),
     endRow: Math.min(GRID_HEIGHT - 1, Math.floor((camera.y + camera.height) / BLOCK_SIZE) + 1),
   };
@@ -52,11 +49,21 @@ function usesTexture(type) {
 }
 
 function drawBlock(type, col, row, target = ctx) {
+  if (type === BLOCK_TYPES.TORCH) {
+    drawTorch(type, col, row, target);
+    return;
+  }
+
   const x = col * BLOCK_SIZE;
   const y = row * BLOCK_SIZE;
+  if (type === BLOCK_TYPES.SPAWNER) drawSpawnerMob(x, y, target);
 
   if (usesTexture(type)) {
     target.drawImage(type.image, x, y, BLOCK_SIZE, BLOCK_SIZE);
+  } else if (type === BLOCK_TYPES.SUGAR_CANE) {
+    // Stalks, so it doesn't look like a solid block
+    target.fillStyle = type.color;
+    for (const stalk of [4, 14, 24]) target.fillRect(x + stalk, y, 4, BLOCK_SIZE);
   } else {
     target.fillStyle = type.color;
     target.fillRect(x, y, BLOCK_SIZE, BLOCK_SIZE);
@@ -67,15 +74,18 @@ function drawWorld({ startCol, endCol, startRow, endRow }) {
   ctx.strokeStyle = "rgba(0,0,0,0.1)";
 
   for (let col = startCol; col <= endCol; col++) {
+    if (!isLoaded(col)) continue;
     for (let row = startRow; row <= endRow; row++) {
       const id = world[col][row];
+      if (isHidden(col, row)) continue;
+      if (showsWall(id)) drawWall(col, row);
       if (id === BLOCKS.AIR) continue;
 
       const type = getBlockType(id);
       drawBlock(type, col, row);
 
       // A thin outline helps to tell flat colors apart
-      const hasOutline = id !== BLOCKS.LEAVES && id !== BLOCKS.WATER;
+      const hasOutline = id !== BLOCKS.LEAVES && id !== BLOCKS.WATER && !getBlockType(id).passable;
       if (hasOutline && !usesTexture(type)) {
         ctx.strokeRect(col * BLOCK_SIZE, row * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
       }
@@ -90,19 +100,6 @@ function drawFallingBlocks(blend) {
   }
 }
 
-// The force field is see-through, so the terrain behind it stays visible
-function drawWorldBorder({ startCol, endCol, startRow, endRow }) {
-  const type = BLOCK_TYPES.WORLDEDGE;
-  ctx.save();
-  if (!usesTexture(type)) ctx.globalAlpha = 0.4;
-
-  for (const col of [0, WORLD_WIDTH - 1]) {
-    if (col < startCol || col > endCol) continue;
-    for (let row = startRow; row <= endRow; row++) drawBlock(type, col, row);
-  }
-  ctx.restore();
-}
-
 //--------------------------------------------
 // Clouds and player
 function drawClouds() {
@@ -110,7 +107,7 @@ function drawClouds() {
   for (const cloud of clouds) {
     if (cloud.x + cloud.width <= camera.x || cloud.x >= camera.x + camera.width) continue;
     ctx.beginPath();
-    ctx.roundRect(cloud.x, cloud.y, cloud.width, cloud.height, 6);
+    ctx.roundRect(cloud.x, getCloudY(cloud), cloud.width, cloud.height, 6);
     ctx.fill();
   }
 }
@@ -132,36 +129,67 @@ playerCanvas.height = player.height + PLAYER_MARGIN * 2;
 
 function drawPlayer() {
   const left = Math.floor(player.x) - PLAYER_MARGIN;
-  const top = Math.floor(player.y) - PLAYER_MARGIN;
+  const top = Math.floor(getStandingY() + pose.feetOffset) - PLAYER_MARGIN;
   playerCtx.clearRect(0, 0, playerCanvas.width, playerCanvas.height);
 
   if (settings.lowLagMode || !isSkinReady()) {
-    drawBlockyPlayer(playerCtx, PLAYER_MARGIN, PLAYER_MARGIN, player.width, player.height);
+    const lower = pose.crouch * (STAND_HEIGHT - CROUCH_HEIGHT);
+    drawBlockyPlayer(playerCtx, PLAYER_MARGIN, PLAYER_MARGIN + lower, player.width, STAND_HEIGHT - lower);
   } else {
     drawSkin(playerCtx, playerCanvas.width / 2, PLAYER_MARGIN);
   }
 
-  playerCtx.save();
-  playerCtx.translate(-left, -top);
-  drawWaterOverPlayer(left, top);
-  playerCtx.restore();
+  drawWaterOver(playerCtx, left, top);
+  if (health.hurtTimer > 0) drawTint(playerCtx, HURT_COLOR);
 
-  ctx.drawImage(playerCanvas, left, top);
+  if (!health.isDead) {
+    ctx.drawImage(playerCanvas, left, top);
+    return;
+  }
+
+  const feetY = player.y + player.height;
+  drawTippedOver(playerCanvas, player.x + player.width / 2, feetY, STAND_HEIGHT + PLAYER_MARGIN, health.deadSteps);
+}
+
+// Dying: tips over around the feet, then disappears after a second.
+// feetInCanvas is how far down the feet are in the small canvas
+function drawTippedOver(source, feetX, feetY, feetInCanvas, deadSteps) {
+  if (deadSteps > 60) return;
+  ctx.save();
+  ctx.translate(feetX, feetY);
+  ctx.rotate((Math.min(1, deadSteps / 20) * Math.PI) / 2);
+  ctx.drawImage(source, -source.width / 2, -feetInCanvas);
+  ctx.restore();
+}
+
+const HURT_COLOR = "rgba(255, 0, 0, 0.35)";
+
+// Flash over whatever is already on this small canvas
+function drawTint(target, color) {
+  target.save();
+  target.globalCompositeOperation = "source-atop";
+  target.fillStyle = color;
+  target.fillRect(0, 0, target.canvas.width, target.canvas.height);
+  target.restore();
 }
 
 // See-through water on the parts that are under water, so they look submerged
-function drawWaterOverPlayer(left, top) {
-  playerCtx.globalCompositeOperation = "source-atop"; // only where the player already is
-  playerCtx.globalAlpha = 0.6;
+// target is the small canvas of the player or an animal, left and top are where it goes
+function drawWaterOver(target, left, top) {
+  target.save();
+  target.translate(-left, -top);
+  target.globalCompositeOperation = "source-atop"; // only where something is drawn already
+  target.globalAlpha = 0.6;
 
-  const endCol = Math.floor((left + playerCanvas.width) / BLOCK_SIZE);
-  const endRow = Math.floor((top + playerCanvas.height) / BLOCK_SIZE);
+  const endCol = Math.floor((left + target.canvas.width) / BLOCK_SIZE);
+  const endRow = Math.floor((top + target.canvas.height) / BLOCK_SIZE);
   for (let col = Math.floor(left / BLOCK_SIZE); col <= endCol; col++) {
     for (let row = Math.floor(top / BLOCK_SIZE); row <= endRow; row++) {
       const isWater = world[col] && world[col][row] === BLOCKS.WATER;
-      if (isWater) drawBlock(BLOCK_TYPES.WATER, col, row, playerCtx);
+      if (isWater) drawBlock(BLOCK_TYPES.WATER, col, row, target);
     }
   }
+  target.restore();
 }
 
 //--------------------------------------------
@@ -216,12 +244,12 @@ function drawOutline(x, y, color) {
   ctx.strokeRect(x, y, BLOCK_SIZE, BLOCK_SIZE);
 }
 
-// See-through preview of the block you are holding, red if the player is in the way
+// See-through preview of the block you are holding, red if something is in the way
 function drawPlacePreview(target, x, y) {
   const item = getActiveItem();
-  if (!item || item.blockId === null || !hasNeighborBlock(target)) return;
+  if (!item || item.blockId === null || !hasSupport(item, target)) return;
 
-  if (overlapsPlayer(target)) {
+  if (isInTheWay(item, target)) {
     drawOutline(x, y, "rgba(255, 70, 70, 0.9)");
     return;
   }
@@ -235,7 +263,7 @@ function drawPlacePreview(target, x, y) {
 
 function drawTargetBlock() {
   const target = getMouseBlock();
-  if (!target || !target.inReach) return;
+  if (!target || !target.inReach || getMouseMob()) return;
 
   const x = target.col * BLOCK_SIZE;
   const y = target.row * BLOCK_SIZE;
@@ -260,17 +288,22 @@ function drawModeLabel() {
 // One frame, from back to front. blend goes from 0 to 1 between the last two physics steps
 function render(blend = 1) {
   const cells = getVisibleCells();
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(zoom, 0, 0, zoom, 0, 0);
+  ctx.clearRect(0, 0, camera.width, camera.height);
 
   ctx.save();
-  ctx.translate(-Math.floor(camera.x), -Math.floor(camera.y));
+  ctx.translate(-Math.round(camera.x * zoom) / zoom, -Math.round(camera.y * zoom) / zoom);
   drawClouds();
   drawWorld(cells);
   drawFallingBlocks(blend);
+  drawMobs(blend);
+  drawArrows(blend);
   drawDrops(blend);
   drawPlayer();
   drawParticles(blend);
-  drawWorldBorder(cells);
+  drawFog(cells); // and the darkness, over everything
+  drawParticles(blend, true);
+  drawPuffs();
   drawTargetBlock();
   ctx.restore();
 

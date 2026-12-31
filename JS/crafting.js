@@ -15,6 +15,12 @@ const RECIPES = [
   { pattern: ["PP", "PP"], key: { P: "planks" }, result: "crafting_table", count: 1 },
   { pattern: ["CCC", "C C", "CCC"], key: { C: "cobblestone" }, result: "furnace", count: 1 },
   { pattern: ["PPP", "P P", "PPP"], key: { P: "planks" }, result: "chest", count: 1 },
+  { pattern: ["C", "S"], key: { C: "coal", S: "stick" }, result: "torch", count: 4 },
+  { pattern: ["C", "S"], key: { C: "charcoal", S: "stick" }, result: "torch", count: 4 },
+  { pattern: [" ST", "S T", " ST"], key: { S: "stick", T: "string" }, result: "bow", count: 1 },
+  { pattern: ["SSS"], key: { S: "sugar_cane" }, result: "paper", count: 3 },
+  { pattern: [" I ", "IRI", " I "], key: { I: "iron_ingot", R: "redstone" }, result: "compass", count: 1 },
+  { pattern: ["PPP", "PCP", "PPP"], key: { P: "paper", C: "compass" }, result: "map", count: 1 },
 ];
 
 // Every tool, from the lists in items.js
@@ -86,7 +92,7 @@ function craftAll() {
   while (recipe && findRecipe() === recipe) {
     const result = createItem(recipe.result, recipe.count);
     if (!canFitStack(result)) return;
-    addItem(result);
+    storeInSlots(result, RIGHT_TO_LEFT);
     useIngredients();
   }
 }

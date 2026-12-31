@@ -9,7 +9,8 @@ const fallingBlocks = [];
 // Turn every unsupported block into a falling one. Goes from the bottom up,
 // so a whole column starts falling together
 function startFalling() {
-  for (let col = 1; col < WORLD_WIDTH - 1; col++) {
+  const { firstCol, lastCol } = getActiveCols();
+  for (let col = firstCol; col <= lastCol; col++) {
     for (let row = GRID_HEIGHT - 2; row >= 0; row--) {
       const id = world[col][row];
       if (!getBlockType(id).falls || !isReplaceable(world[col][row + 1])) continue;
@@ -21,12 +22,21 @@ function startFalling() {
   }
 }
 
+// Sand landing on the player pushes him up on top of it, if there is room above him
+function pushPlayerOnTop(row) {
+  const newY = row * BLOCK_SIZE - player.height - 0.01;
+  if (checkCollision(player.x, newY)) return false;
+  player.y = newY;
+  player.vy = 0;
+  return true;
+}
+
 // Becomes a normal block again, or an item if something is in the way
 function landBlock({ id, col }, row) {
-  const target = { col, row };
   const isFree = row >= 0 && isReplaceable(world[col][row]);
+  const isPlayerInWay = !health.isDead && overlapsPlayer({ col, row });
 
-  if (isFree && !overlapsPlayer(target)) world[col][row] = id;
+  if (isFree && (!isPlayerInWay || pushPlayerOnTop(row))) world[col][row] = id;
   else dropFromBlock(createItem(getBlockType(id).drop), col, row);
 }
 
@@ -38,7 +48,9 @@ function updateFallingBlocks() {
     block.y += block.vy;
 
     const rowBelow = Math.floor((block.y + BLOCK_SIZE) / BLOCK_SIZE);
-    if (isReplaceable(world[block.col][rowBelow])) continue;
+    // It falls through torches too, but can't land in one and turns into an item
+    const idBelow = world[block.col][rowBelow];
+    if (isReplaceable(idBelow) || (idBelow !== undefined && getBlockType(idBelow).passable)) continue;
 
     landBlock(block, rowBelow - 1);
     fallingBlocks.splice(i, 1);

@@ -19,10 +19,13 @@ window.addEventListener("contextmenu", (e) => e.preventDefault());
 
 // Button 0 is left, 2 is right
 window.addEventListener("mousedown", (e) => {
-  if (isInventoryOpen) return;
+  if (isInventoryOpen || health.isDead) return;
   if (e.button === 0) {
     mouse.isLeftClicked = true;
-    if (!isPaused) swingArm();
+    if (!isPaused) {
+      swingArm();
+      attackWithMouse();
+    }
   }
   if (e.button === 2) mouse.isRightClicked = true;
 });
@@ -36,11 +39,11 @@ window.addEventListener("mouseup", (e) => {
   if (e.button === 2) mouse.isRightClicked = false;
 });
 
-// Position inside the canvas
+// Position in the view, in world pixels
 window.addEventListener("mousemove", (e) => {
   const rect = canvas.getBoundingClientRect();
-  mouse.x = e.clientX - rect.left;
-  mouse.y = e.clientY - rect.top;
+  mouse.x = ((e.clientX - rect.left) / rect.width) * camera.width;
+  mouse.y = ((e.clientY - rect.top) / rect.height) * camera.height;
 });
 
 // Mouse wheel: down goes to the next hotbar slot, up to the previous one.
@@ -49,7 +52,8 @@ const SCROLL_PER_SLOT = 50;
 let scrolled = 0;
 
 window.addEventListener("wheel", (e) => {
-  if (isPaused || isInventoryOpen || e.ctrlKey || e.deltaY === 0) return;
+  if (isPaused || isInventoryOpen || health.isDead || e.deltaY === 0) return;
+  if (e.ctrlKey) e.preventDefault(); // crouching, not zooming the browser
 
   const isWholeNotch = e.deltaMode !== 0 || Math.abs(e.deltaY) >= SCROLL_PER_SLOT;
   scrolled = isWholeNotch ? Math.sign(e.deltaY) * SCROLL_PER_SLOT : scrolled + e.deltaY;
@@ -57,13 +61,14 @@ window.addEventListener("wheel", (e) => {
 
   selectSlot((activeSlotIndex + Math.sign(scrolled) + HOTBAR_SIZE) % HOTBAR_SIZE);
   scrolled = 0;
-});
+}, { passive: false });
 
 //--------------------------------------------
 // Keyboard
+// Ctrl: Crouch
 // L  : Swap between textures and flat colors
 // E  : Open or close the inventory
-// Q  : Throw one of the selected item
+// Q  : Throw one of the selected item, or the whole stack with Ctrl
 // 1-9: Pick a hotbar slot
 // ESC: Pause the game, or close the inventory if it is open
 const keys = {};
@@ -84,7 +89,23 @@ function toggleInventory(open, screen = "inventory", container = null) {
   mouse.breakProgress = 0;
 }
 
+// Crouching with Ctrl turns other keys into browser shortcuts, like Ctrl + D for a bookmark
+const GAME_KEYS = /^(Key[WASDEQL]|Digit[1-9]|Numpad[1-9]|Space|Arrow\w+)$/;
+
+// Browsers don't let a page stop Ctrl + W, but it can make them ask before closing the tab
+window.addEventListener("beforeunload", (e) => {
+  if (keys["ControlLeft"] || keys["ControlRight"]) e.preventDefault();
+});
+
+// Keys let go of while another window is open are never heard, so they would get stuck
+window.addEventListener("blur", () => {
+  for (const code in keys) keys[code] = false;
+});
+
 window.addEventListener("keydown", (e) => {
+  if (e.ctrlKey && GAME_KEYS.test(e.code)) e.preventDefault();
+  if (health.isDead) return;
+
   if (e.code === "KeyE" && !e.repeat && !isPaused) {
     toggleInventory(!isInventoryOpen);
     return;
@@ -96,12 +117,13 @@ window.addEventListener("keydown", (e) => {
 
   if (isInventoryOpen) {
     if (e.code === "Escape") toggleInventory(false);
+    if (e.code === "KeyQ" && !e.repeat) throwHovered(e.ctrlKey);
     if (hotbarIndex !== -1 && !e.repeat) swapHoveredWithHotbar(hotbarIndex);
     return;
   }
 
   keys[e.code] = true;
-  if (e.code === "KeyQ" && !e.repeat && !isPaused) throwActiveItem();
+  if (e.code === "KeyQ" && !e.repeat && !isPaused) throwFromSlot(activeSlotIndex, e.ctrlKey);
   if (hotbarIndex !== -1) selectSlot(hotbarIndex);
 
   if (e.code === "KeyL") settings.lowLagMode = !settings.lowLagMode;

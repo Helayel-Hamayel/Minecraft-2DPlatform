@@ -14,6 +14,8 @@ const SMELTING = {
   sand: "glass",
   cobblestone: "stone",
   wood: "charcoal",
+  porkchop: "cooked_porkchop",
+  beef: "cooked_beef",
 };
 
 // Contents of every placed chest and furnace, by position in the world

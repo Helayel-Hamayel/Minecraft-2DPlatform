@@ -12,18 +12,14 @@ function initBiomeSounds() {
   });
 }
 
-// Pass the biome, width and height to game.html
+// Pass the biome to game.html
 function initPlayButton() {
   onClick(document.getElementById("playTheGame"), (event) => {
     const selectedLevel = document.querySelector('input[name="level_select"]:checked');
-    const width = document.getElementById("worldWidth");
-    const height = document.getElementById("worldHeight");
 
-    // game.html falls back to its defaults for anything missing
+    // game.html falls back to its default if this is missing
     const params = new URLSearchParams();
     if (selectedLevel) params.set("biome", selectedLevel.value);
-    if (width) params.set("width", width.value);
-    if (height) params.set("height", height.value);
 
     delayAndPlay(event, 0, `game.html?${params}`);
   });
