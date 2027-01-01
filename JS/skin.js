@@ -1,7 +1,7 @@
 // Draws and animates the player from a Minecraft skin (game.html).
 // To change how the player looks, replace assets/images/player/skin.png with any 64x64 skin.
 
-const SKIN_SCALE = 3; // 32 skin pixels tall = 96, the height of the player
+const SKIN_SCALE = player.height / 32; // skins are 32 pixels tall
 const skinImage = new Image();
 skinImage.src = "assets/images/player/skin.png";
 
@@ -92,10 +92,13 @@ function drawSkinPart(target, name, side, x, y, scale = SKIN_SCALE, image = skin
 
   part[side].forEach(([skinX, skinY], layer) => {
     const grow = layer * 0.5; // the outer layer is slightly bigger
+    // On whole pixels, so the sides don't get blurry
+    const left = Math.round((x - width / 2 - grow) * scale);
+    const right = Math.round((x + width / 2 + grow) * scale);
     target.drawImage(
       image, skinX, skinY, width, part.h,
-      (x - width / 2 - grow) * scale, (y - grow) * scale,
-      (width + grow * 2) * scale, (part.h + grow * 2) * scale,
+      left, (y - grow) * scale,
+      right - left, (part.h + grow * 2) * scale,
     );
   });
 }
@@ -109,7 +112,22 @@ function drawRotated(target, x, y, angle, draw) {
   target.restore();
 }
 
-// Blocks are held as a small cube, everything else like a tool pointing forward and up
+// Blocks are held as// Everything is held in the fist and points forward, at a right angle to the arm.
+// Tools by the end of the handle, and blocks as a small cube. Sizes are in skin pixels
+const HAND_Y = 8.5;
+const TOOL_SIZE = 14;
+const PLANT_SIZE = 14; // torches and flowers, mostly empty pictures
+const ITEM_SIZE = 9;
+const CUBE_SIZE = 6;
+
+function isHeldLikeTool(item) {
+  return getToolType(item) in TOOL_KINDS || item.id === "stick" || item.id === "bone";
+}
+
+function isHeldAsCube(item) {
+  return item.blockId !== null && !getBlockType(item.blockId).passable;
+}
+
 function drawHeldItem(target) {
   const item = getActiveItem();
   if (!item) return;
@@ -117,23 +135,24 @@ function drawHeldItem(target) {
   if (!isPictureReady(icon)) return;
 
   target.save();
-  target.translate(0, 9 * SKIN_SCALE); // the hand
-  target.scale(pose.facing, 1);
+  target.scale(pose.facing * SKIN_SCALE, SKIN_SCALE);
+  target.translate(0, HAND_Y);
   if (item.id === "bow") {
-    // Along the arm while aiming, and just carried otherwise
-    target.rotate(isPullingBow() ? Math.PI / 2 : 0.3);
-    drawBow(target, bow.pullSteps, 45);
-  } else if (item.blockId === BLOCKS.TORCH) {
-    // Leaning forward, with the end in the hand
-    target.rotate(0.9);
-    target.drawImage(icon, -18, -33, 36, 36);
-  } else if (item.blockId !== null) {
-    target.drawImage(icon, -3, -6, 18, 18);
+    target.rotate(Math.PI / 2); // arrows fly in the direction of the arm
+    drawBow(target, bow.pullSteps, 15);
+  } else if (isHeldAsCube(item)) {
+    target.drawImage(icon, 0, -CUBE_SIZE / 2, CUBE_SIZE, CUBE_SIZE);
+  } else if (isHeldLikeTool(item)) {
+    // The handle goes from corner to corner in the picture. Mirrored, so an axe has its blade down
+    target.rotate(Math.PI / 4);
+    target.transform(0, -1, -1, 0, 0, 0);
+    target.drawImage(icon, -2.5, 2.5 - TOOL_SIZE, TOOL_SIZE, TOOL_SIZE);
+  } else if (item.id === "bed") {
+    target.drawImage(icon, 0, -ITEM_SIZE / 2, ITEM_SIZE, ITEM_SIZE);
   } else {
-    // Mirrored along the handle, because icons have the blade on the player's side
-    target.translate(-7, -29);
-    target.transform(0, -1, -1, 0, 36, 36);
-    target.drawImage(icon, 0, 0, 36, 36);
+    const size = item.blockId === null ? ITEM_SIZE : PLANT_SIZE;
+    target.rotate(Math.PI / 2); // the top of the picture points forward
+    target.drawImage(icon, -size / 2, 1 - size, size, size);
   }
   target.restore();
 }

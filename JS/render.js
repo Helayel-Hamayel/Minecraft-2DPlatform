@@ -124,7 +124,7 @@ function drawBlockyPlayer(target, x, y, width, height) {
 // The player is drawn on its own small canvas first, so water can cover just his pixels
 const playerCanvas = document.createElement("canvas");
 const playerCtx = playerCanvas.getContext("2d");
-const PLAYER_MARGIN = 48; // room for swinging arms and held items
+const PLAYER_MARGIN = 56; // room for swinging arms and held items
 playerCanvas.width = player.width + PLAYER_MARGIN * 2;
 playerCanvas.height = player.height + PLAYER_MARGIN * 2;
 

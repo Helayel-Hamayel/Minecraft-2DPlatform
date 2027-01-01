@@ -24,7 +24,7 @@ function isViewClear(startX, startY, endX, endY) {
 function getPlayerOffset(mob) {
   return {
     dx: player.x + player.width / 2 - (mob.x + mob.width / 2),
-    dy: player.y - mob.y, // both are 3 blocks tall
+    dy: player.y - mob.y, // from head to head
   };
 }
 

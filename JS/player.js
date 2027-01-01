@@ -4,7 +4,7 @@ const player = {
   x: 100,
   y: 100,
   width: 28, // a bit narrower than a block, to fit in 1 block wide holes
-  height: 96, // 3 blocks tall, 2 while crouching
+  height: 88, // 2.75 blocks, so there is some room left in a 3 block high tunnel. 1 block less while crouching
   vx: 0,
   vy: 0,
   push: 0, // knocked back by a hit
@@ -32,7 +32,7 @@ const STAND_HEIGHT = player.height;
 const CROUCH_HEIGHT = STAND_HEIGHT - BLOCK_SIZE;
 const CROUCH_SPEED = 0.34; // only on the ground, in the air you keep your speed
 const JUMP_COOLDOWN_MS = 450;
-const HEAD_ROOM = 0.02; // he floats 0.01 above the floor, so this lets him fit under a 3 block ceiling
+const HEAD_ROOM = 0.02; // he floats 0.01 above the floor, so this makes up for it under a ceiling
 
 //--------------------------------------------
 // Collision
@@ -106,14 +106,17 @@ function standUp() {
   if (!player.grounded) pose.feetOffset -= STAND_HEIGHT - CROUCH_HEIGHT;
 }
 
-// Crouch jumping into a small gap doesn't have to be exact to the pixel
+// Jumping into a gap that is just high enough doesn't have to be exact to the pixel
 const GAP_HELP = 12;
 
 function slipIntoGap(x) {
-  if (!isCrouched() || player.grounded) return false;
+  if (player.grounded) return false;
   const floorRow = Math.round((player.y + player.height) / BLOCK_SIZE);
   const y = floorRow * BLOCK_SIZE - player.height - 0.01;
   if (Math.abs(y - player.y) > GAP_HELP || checkCollision(x, y)) return false;
+  // Standing up it only helps under a ceiling, otherwise normal jumps would stop at every ledge
+  const isTight = checkCollision(x, y - GAP_HELP);
+  if (!isCrouched() && !isTight) return false;
   player.y = y;
   player.vy = 0;
   return true;
