@@ -34,6 +34,7 @@ function hitWithArrow(arrow, x, y) {
   if (hurtMob(mob, arrow.damage)) {
     mob.push = pushTo * 3;
     if (!arrow.shooter) alertMob(mob, pushTo);
+    if (!arrow.shooter) spawnDamageHearts(mob, arrow.damage);
     if (!arrow.shooter && mob.isDead) noteKill(mob, arrow);
   }
   return true;

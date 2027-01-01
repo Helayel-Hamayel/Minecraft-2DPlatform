@@ -11,7 +11,7 @@ A lightweight, browser-based 2D recreation of Minecraft built from scratch using
 * **Strict Mining Reach:** Keeps gameplay fair by enforcing a maximum reach limit. Using clean coordinate math, the game calculates the exact pixel distance between the player's center and the target block—if you're further than 4 blocks ($128\text{px}$) away, you can't touch it.
 * **Smart Hotbar & Tool Matching:** Features a fully functional 9-slot hotbar that keeps track of active items, stack sizes, and tools, plus a 27-slot backpack (`E`) that fills up once the hotbar is full. Stacks hold up to 64 items. Every block has its own hardness, like in Minecraft: a Pickaxe is fastest for stone/ores, a Shovel for dirt, and an Axe for logs. Tools come in wood, stone, iron and diamond, each faster and longer lasting than the last. Iron ore needs a stone Pickaxe, and diamonds need an iron one. Bare hands and the wrong tool work too, just much slower, and stone and ores drop nothing without a Pickaxe.
 * **Minecraft Skins:** The player is drawn and animated from a normal 64x64 skin file. Replace `assets/images/player/skin.png` to change it. Flat color mode (`L`) uses a simple blocky player instead.
-* **Furnaces & Chests:** Smelt iron, sand, cobblestone and logs with six kinds of fuel, also while the furnace is closed. Chests hold 27 stacks. Breaking either one drops everything inside.
+* **Furnaces & Chests:** Smelt iron, sand, cobblestone and logs with six kinds of fuel, also while the furnace is closed. Chests hold 27 stacks. Breaking either one drops everything inside. Buttons take everything out of a chest, put your backpack in, or sort it.
 * **Health:** 10 hearts, with fall damage from more than 5 blocks up and drowning after 15 seconds under water. When you die, everything you carry drops where it happened.
 * **Hunger:** Sprinting, jumping, mining and healing make you hungry. A full stomach heals you, an empty one slowly hurts, and below 3.5 drumsticks you can't sprint. Hold right click to eat.
 * **Advancement Tree:** 19 things worth trying, like killing a skeleton from 30 blocks away or getting a creeper to blow up its friends. They sit on a real tree that grows leaves as you earn them, with roots down in the caves. Some are secret.
@@ -32,7 +32,9 @@ A lightweight, browser-based 2D recreation of Minecraft built from scratch using
 * **Creepers:** Sneak up on you, flash white and blow up, together with the ground around them. Walk away in time and they calm down again.
 * **Bow & Arrows:** Hold right click to pull the bow and let go to shoot. A full pull does the most damage, and you can pick your arrows up again.
 * **Crouching:** Fit through gaps of 2 blocks, and crouch in the air to jump on top of 4 blocks instead of 3.
+* **Melee Combat:** A swing hits whatever is in front of you, up to 3 blocks away, wherever the mouse is on that side. Dark hearts show how much it hurt, and a full swing with a sword also sweeps everyone next to the target.
 * **Critical Hits:** Hit something while you are falling for half more damage.
+* **Lively HUD:** A wave runs over the hearts and drumsticks, they shake when you get hurt, and items jump in the hotbar when you pick them up.
 * **Line of Sight:** Blocks hidden behind other blocks can't be mined, placed or used, and new blocks have to touch an existing one.
 * **Falling Sand:** Sand drops when there is nothing under it, and replaces water it lands in.
 * **Item Drops:** Mined blocks pop out as items that fall, float in water, and fly to you when you get close. Matching items on the ground merge into one stack, and anything left behind disappears after 5 minutes.
@@ -51,7 +53,7 @@ The game kicks off with a classic title dashboard. Before jumping into the world
 ![Main Game Menu](docs/main_menu.webp)
 
 ### Saved Worlds
-Create as many worlds as you like, rename them or delete them. Every new world starts in a random biome. They save by themselves every 30 seconds, when you pause and when you leave, and stay in the browser you played them in.
+Create as many worlds as you like, rename them or delete them. Every new world starts in a random biome. Turn on the bonus chest to start with a few basics. They save by themselves every 30 seconds, when you pause and when you leave, and stay in the browser you played them in.
 
 ### Gameplay & Mining Mechanics
 Mine and build elements safely inside a precision-calculated interaction boundary centered around the player asset:
@@ -73,7 +75,7 @@ Mine and build elements safely inside a precision-calculated interaction boundar
 | **Mine Voxel Element** | `Left Click` | 
 | **Place Selected Item** | `Right Click` | 
 | **Build Background Wall** | Hold `Alt` + `Right Click`, or `Alt` + `Left Click` to break one | 
-| **Attack** | `Left Click` on an animal | 
+| **Attack** | `Left Click` with something in front of you, or under the mouse | 
 | **Start a Map** | `Right Click` with an empty map in your hand | 
 | **Shoot** | Hold `Right Click` with a bow, then let go | 
 | **Eat** | Hold `Right Click` with food in your hand | 
@@ -83,7 +85,7 @@ Mine and build elements safely inside a precision-calculated interaction boundar
 | **Move Items** (inventory open) | `Left Click` to move a stack, `Right Click` to take half or place one | 
 | **Spread Items** (holding a stack) | Drag with `Left Click` to split it evenly, or with `Right Click` to leave one in each slot | 
 | **Collect Items** (inventory open) | `Double Click` to gather the same item into one stack | 
-| **Quick Move** (inventory open) | `Shift` + `Click`, `Shift` + `Double Click` for every stack of that item, or `1` to `9` over a slot | 
+| **Quick Move** (inventory open) | `Shift` + `Click`, `Shift` + drag over many slots, `Shift` + `Double Click` for every stack of that item, or `1` to `9` over a slot | 
 | **Craft** (inventory open) | `Click` the result, `Shift` + `Click` to craft as many as possible | 
 | **Use Crafting Table, Furnace or Chest** | `Right Click` on it | 
 | **Hotbar Selection** | Keys `1` through `9`, or the mouse wheel | 

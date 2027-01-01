@@ -1,6 +1,8 @@
 // The "How to Play" window. Used by the main menu (index.html) and the pause menu (game.html)
 
 const GUIDE_IMAGES = "assets/images/";
+const GUIDE_CHEST = "blocks/chest.png";
+getPicture(GUIDE_CHEST); // put together from pieces (pictures.js), so it has to be ready before the page opens
 
 // Keys and mouse buttons, then what they do
 const GUIDE_CONTROLS = [
@@ -17,13 +19,13 @@ const GUIDE_CONTROLS = [
 ];
 
 const GUIDE_ACTIONS = [
-  [["Left Click"], "Hold to break a block. Click to hit, and hit while falling for more damage"],
+  [["Left Click"], "Hold to break a block. Click to hit whatever is in front of you, and hit while falling for more damage"],
   [["Right Click"], "Place a block, or use a chest, furnace, crafting table or bed"],
   [["Hold Right"], "Eat, or pull a bow and let go to shoot"],
   [["Alt", "+", "Right"], "Build a background wall, for houses. Glass makes a window"],
   [["Alt", "+", "Left"], "Break a background wall"],
   [["Alt", "+", "Hold"], "Keep the button down and move the mouse to build a whole wall"],
-  [["Shift", "+", "Click"], "In the inventory: move a stack to the other side"],
+  [["Shift", "+", "Click"], "In the inventory: move a stack to the other side. Keep the button down and move over more of them to send them all"],
 ];
 
 // Tool, then what it's for
@@ -31,13 +33,14 @@ const GUIDE_TOOLS = [
   ["items/diamond_axe.png", ["blocks/oak_log.png", "blocks/oak_planks.png", "blocks/crafting_table_front.png"], "Wood"],
   ["items/diamond_shovel.png", ["blocks/dirt.png", "blocks/sand.png", "blocks/snow.png"], "Ground"],
   ["items/diamond_pickaxe.png", ["blocks/stone.png", "blocks/iron_ore.png", "blocks/diamond_ore.png"], "Stone and ores. Iron needs a stone one, diamond and redstone an iron one"],
-  ["items/diamond_sword.png", ["mobs/zombie.png", "mobs/skeleton.png", "mobs/creeper.png"], "Monsters"],
+  ["items/diamond_sword.png", ["mobs/zombie.png", "mobs/skeleton.png", "mobs/creeper.png"], "Monsters. A full swing also hits the ones next to it"],
   ["items/shears.png", ["blocks/white_wool.png", "blocks/oak_leaves.png"], "Wool, straight from the sheep"],
 ];
 
 // Bigger things you can do, and how
 const GUIDE_FEATURES = [
   ["blocks/oak_planks.png", "House", "Hold Alt and right click to put a wall behind you, and move the mouse to fill in more. It has to touch a block or another wall. Alt and left click takes it back."],
+  [GUIDE_CHEST, "Chest", "The arrow buttons take everything out or put your backpack in, and the lines sort it. Your hotbar stays with you, unless you hold Shift."],
   ["blocks/glass.png", "Windows", "Use glass as a background wall and daylight comes in. A closed house is dark, so add a window or a torch."],
   ["blocks/white_wool.png", "Bed", "Right click it at night to sleep. It needs two free blocks next to each other. No monsters may be close."],
   ["items/shears.png", "Sheep", "Right click a sheep with shears for wool. It grows back once the sheep eats grass."],
@@ -53,6 +56,7 @@ const GUIDE_FEATURES = [
 
 const GUIDE_TIPS = [
   ["blocks/oak_log.png", "Start with a tree. Logs make planks, and planks make a crafting table and sticks."],
+  ["blocks/oak_planks.png", "Turn on the bonus chest when you create a world to start with an axe, a pickaxe, food and some wood."],
   ["blocks/torch.png", "Monsters come out in the dark. Torches keep them away, in caves and around your house."],
   ["mobs/zombie.png", "Zombies and skeletons burn in the morning. Creepers don't!"],
   ["mobs/creeper.png", "Creepers blow up when they are close. Step back in time and they calm down."],
@@ -66,6 +70,7 @@ const GUIDE_TIPS = [
 //--------------------------------------------
 // Building the pages
 function guideImage(path) {
+  if (path === GUIDE_CHEST) return `<span data-picture="${path}"></span>`;
   return `<img src="${GUIDE_IMAGES}${path}" alt="">`;
 }
 
@@ -117,6 +122,7 @@ function showGuidePage(index) {
   page.innerHTML = GUIDE_PAGES[index][1]();
   page.scrollTop = 0;
   // Some item pictures are put together by the game, so those can't be a normal image
+  page.querySelectorAll("[data-picture]").forEach((place) => place.replaceWith(createPictureElement(place.dataset.picture)));
   page.querySelectorAll("[data-item]").forEach((cell) => {
     if (cell.dataset.item) cell.appendChild(createPictureElement(ITEMS[cell.dataset.item].icon));
   });

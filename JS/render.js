@@ -311,6 +311,7 @@ function render(blend = 1) {
   drawFog(cells); // and the darkness, over everything
   drawSky(); // last, because the darkness is not for the sky
   drawParticles(blend, true);
+  drawSweep();
   drawPuffs();
   drawTargetBlock();
   ctx.restore();

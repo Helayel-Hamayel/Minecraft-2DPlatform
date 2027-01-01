@@ -179,6 +179,7 @@ function showMessage(text) {
   const element = document.getElementById("message");
   element.innerText = text;
   element.classList.add("active");
+  document.getElementById("itemName").classList.remove("active"); // same place
   clearTimeout(messageTimer);
   messageTimer = setTimeout(() => element.classList.remove("active"), MESSAGE_MS);
 }
@@ -195,8 +196,10 @@ const foodRow = document.getElementById("food");
 const bubblesRow = document.getElementById("bubbles");
 let shownHealth = "";
 
+const HUD_PICTURES = 10; // in every row
+
 for (const row of [heartsRow, foodRow, bubblesRow]) {
-  for (let i = 0; i < 10; i++) row.appendChild(document.createElement("section"));
+  for (let i = 0; i < HUD_PICTURES; i++) row.appendChild(document.createElement("section"));
 }
 
 // Minecraft's bars move 20 times per second, which is every 3 steps here
@@ -207,6 +210,7 @@ const bars = {
   steps: 0,
   lastPoints: MAX_HEALTH,
   blinkSteps: 0, // left after getting hurt
+  joltTicks: 0,
   lostPoints: 0, // health before the hit, those hearts flash for a moment
 };
 
@@ -215,25 +219,42 @@ function getHalf(points, i) {
   return points >= i * 2 + 2 ? "full" : points === i * 2 + 1 ? "half" : "";
 }
 
-const WAVE_TICKS = MAX_HEALTH + 5; // from the start of one wave to the next
+const HEAL_WAVE_TICKS = MAX_HEALTH + 5; // from the start of one wave to the next
+const IDLE_WAVE_TICKS = 50; // 2.5 seconds
+const JOLT_TICKS = 8; // the hearts shake this long after a hit
 
 // getOffset gives the pixels to move each picture by
 function moveRow(row, getOffset) {
   [...row.children].forEach((picture, i) => {
-    picture.style.transform = `translateY(${getOffset(i)}px)`;
+    const transform = `translateY(${getOffset(i)}px)`;
+    if (picture.style.transform !== transform) picture.style.transform = transform;
   });
 }
 
-// The hearts tremble all the time once only two are left, and jump up one after another
-// while healing. The drumsticks jump when saturation is used up, more often the hungrier
-// you are. Same as in Minecraft, but there the wave needs the Regeneration effect
+// A small hill that runs over a row, one picture per tick: the one at the top is 2 pixels up
+function getWaveOffset(position, top) {
+  return -Math.max(0, 2 - Math.abs(position - top));
+}
+
+// While you are fine, a wave runs over the hearts and then over the drumsticks, so the bars never
+// stand still. That one is ours, the rest is like in Minecraft: the hearts tremble once only two are
+// left and wave faster while healing, and the drumsticks shake when saturation is used up, more
+// often the hungrier you are
 function jiggleBars(points) {
   if (bars.steps % STEPS_PER_TICK !== 0) return;
   const tick = bars.steps / STEPS_PER_TICK;
+  const shake = (most) => Math.floor(Math.random() * (most * 2 + 1)) - most;
+  if (bars.joltTicks > 0) bars.joltTicks--;
+
   const isHungry = hunger.saturation === 0 && tick % (hunger.food * 3 + 1) === 0;
-  const waveHeart = isHealing() ? tick % WAVE_TICKS : -1;
-  moveRow(heartsRow, (i) => (points <= 4 ? Math.floor(Math.random() * 2) : 0) - (i === waveHeart ? 2 : 0));
-  moveRow(foodRow, () => (isHungry ? Math.floor(Math.random() * 3) - 1 : 0));
+  const idleTop = (tick % IDLE_WAVE_TICKS) - 2;
+  const heartTop = isHealing() ? (tick % HEAL_WAVE_TICKS) - 2 : idleTop;
+  moveRow(heartsRow, (i) => {
+    if (bars.joltTicks > 0) return shake(2);
+    return points <= 4 ? Math.floor(Math.random() * 2) : getWaveOffset(i, heartTop);
+  });
+  // The first drumstick is the one on the right
+  moveRow(foodRow, (i) => (isHungry ? shake(1) : getWaveOffset(HUD_PICTURES + 2 + (HUD_PICTURES - 1 - i), idleTop)));
 }
 
 // Getting hurt makes the hearts flash, together with the ones you just lost
@@ -241,6 +262,7 @@ function updateBlinking(points) {
   if (points < bars.lastPoints) {
     if (bars.blinkSteps === 0) bars.lostPoints = bars.lastPoints;
     bars.blinkSteps = BLINK_STEPS;
+    bars.joltTicks = JOLT_TICKS;
   } else if (bars.blinkSteps > 0) {
     bars.blinkSteps--;
   }

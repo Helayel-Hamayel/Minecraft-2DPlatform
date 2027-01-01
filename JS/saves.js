@@ -37,7 +37,7 @@ function removeStorage(key) {
 }
 
 //--------------------------------------------
-// { id, name, seed, biome, lastPlayed, ticks, lastBiome }, the last played one comes first
+// { id, name, seed, biome, hasBonusChest, lastPlayed, ticks, lastBiome }, the last played one comes first
 function getWorlds() {
   return (readStorage(WORLDS_KEY) || []).sort((a, b) => b.lastPlayed - a.lastPlayed);
 }
@@ -55,12 +55,13 @@ function getRandomBiome() {
 }
 
 // Returns null if the browser doesn't allow saving
-function createWorld(name) {
+function createWorld(name, hasBonusChest = false) {
   const created = {
     id: Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36),
     name: getFreeName(name),
     seed: Math.floor(Math.random() * 2 ** 32),
     biome: getRandomBiome(),
+    hasBonusChest,
     lastPlayed: Date.now(),
     ticks: 0,
   };

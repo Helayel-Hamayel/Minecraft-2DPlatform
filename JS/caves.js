@@ -237,8 +237,8 @@ function drawTreasure(items) {
 }
 
 // Every stack lands in a random empty slot
-function fillTreasureChest({ slots }) {
-  for (const { least, most, items } of TREASURE) {
+function fillTreasureChest({ slots }, loot = TREASURE) {
+  for (const { least, most, items } of loot) {
     for (let i = randomCount(least, most); i > 0; i--) {
       const { id, least: fewest, most: highest } = drawTreasure(items);
       const empty = slots.map((_, slot) => slot).filter((slot) => !slots[slot]);

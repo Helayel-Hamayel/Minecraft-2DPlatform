@@ -15,7 +15,7 @@ function update() {
     updateSleep();
   }
   updateHealth();
-  stepsSinceAttack++;
+  updateAttack();
   updateMobs();
   updateArrows();
   updateCactusStings();
@@ -116,11 +116,11 @@ document.querySelectorAll('.mc-button:not(.resetPage)').forEach((item) => {
 
 // Leaving the page saves the world, see world_save.js
 onClick(document.getElementById("mainMenuButton"), (e) => {
-  delayAndPlay(e, 0, "index.html");
+  delayAndPlay(e, 0, "index.html", "Saving World");
 });
 
 onClick(document.getElementById("titleScreenButton"), (e) => {
-  delayAndPlay(e, 0, "index.html");
+  delayAndPlay(e, 0, "index.html", "Saving World");
 });
 
 //--------------------------------------------
@@ -128,14 +128,20 @@ onClick(document.getElementById("titleScreenButton"), (e) => {
 window.addEventListener("resize", resize);
 resize();
 
-function startGame() {
+async function startGame() {
   if (!loadGame()) {
     placePlayerAtSpawn();
     spawnFirstMobs();
+    if (currentWorld.hasBonusChest) placeBonusChest();
   }
   jumpCamera();
   spawnClouds();
   startFog();
+
+  // Nothing moves until you can see it
+  await waitForWorld(() => Object.values(pictures).map(isPictureReady));
+  render();
+  hideLoading();
   requestAnimationFrame(loop);
 }
 

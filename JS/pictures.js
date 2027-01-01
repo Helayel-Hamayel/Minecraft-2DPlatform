@@ -1,4 +1,4 @@
-// Loads block and item pictures (game.html). Loaded before blocks.js
+// Loads block and item pictures (game.html), and the chest in the guide. Loaded before blocks.js
 
 const PICTURE_FOLDER = "assets/images/";
 

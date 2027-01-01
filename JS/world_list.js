@@ -10,13 +10,11 @@ const worldNameInput = document.getElementById("worldName");
 const dialogButton = document.getElementById("dialogConfirm");
 
 let selectedWorld = null;
+let wantsBonusChest = false;
 let confirmDialog = null; // what the first button of the open dialog does
 
 function openWorld(id) {
-  playSfx(0);
-  setTimeout(() => {
-    window.location.href = `game.html?${new URLSearchParams({ world: id })}`;
-  }, SFX_LENGTH_MS);
+  changePage(0, `game.html?${new URLSearchParams({ world: id })}`, "Loading World", "Building terrain");
 }
 
 //--------------------------------------------
@@ -62,25 +60,24 @@ function selectWorld(saved) {
   }
 }
 
+// Nothing is selected until you click on a world
 function renderWorldList() {
-  const worlds = getWorlds();
-  worldList.replaceChildren(...worlds.map(createWorldCard));
-  selectWorld(worlds[0] || null);
+  worldList.replaceChildren(...getWorlds().map(createWorldCard));
+  selectWorld(null);
 }
 
 //--------------------------------------------
 // The dialog. With a name it shows the text box, otherwise the question
-function openDialog({ title, text = "", name = null, button, confirm }) {
+function openDialog({ title, text = "", name = null, hasOptions = false, button, confirm }) {
   document.getElementById("dialogTitle").innerText = title;
   document.getElementById("dialogText").innerText = text;
   dialogButton.firstElementChild.innerText = button;
   worldDialog.classList.toggle("with-name", name !== null);
+  worldDialog.classList.toggle("with-options", hasOptions);
   worldDialog.classList.add("active");
   confirmDialog = confirm;
-  if (name === null) return;
-  worldNameInput.value = name;
-  worldNameInput.focus();
-  worldNameInput.select();
+  worldNameInput.value = name || "";
+  worldNameInput.blur();
 }
 
 function closeDialog() {
@@ -92,14 +89,21 @@ function getTypedName() {
   return worldNameInput.value.trim() || DEFAULT_WORLD_NAME;
 }
 
+function setBonusChest(isOn) {
+  wantsBonusChest = isOn;
+  document.querySelector("#bonusChest span").innerText = `Bonus Chest: ${isOn ? "ON" : "OFF"}`;
+}
+
 function askForNewWorld() {
+  setBonusChest(false);
   openDialog({
     title: "Create New World",
     text: "You start in a random biome. Walk far enough and you find the others.",
     name: getFreeName(DEFAULT_WORLD_NAME),
+    hasOptions: true,
     button: "Create New World",
     confirm: () => {
-      const created = createWorld(getTypedName());
+      const created = createWorld(getTypedName(), wantsBonusChest);
       if (created) {
         openWorld(created.id);
         return;
@@ -108,7 +112,7 @@ function askForNewWorld() {
         title: "Saving is turned off",
         text: "This browser doesn't let the game save anything. You can still play, but the world is gone when you leave.",
         button: "Play Anyway",
-        confirm: () => (window.location.href = `game.html?biome=${getRandomBiome()}`),
+        confirm: () => changePage(0, `game.html?biome=${getRandomBiome()}`, "Loading World", "Building terrain"),
       });
     },
   });
@@ -157,6 +161,7 @@ function showWorldList() {
   onButton("deleteWorld", askToDelete);
   onButton("dialogConfirm", () => confirmDialog());
   onButton("dialogCancel", closeDialog);
+  onButton("bonusChest", () => setBonusChest(!wantsBonusChest));
   onClick(document.getElementById("leaveWorlds"), (e) => delayAndPlay(e, 1, "index.html"));
 
   window.addEventListener("keydown", (e) => {
@@ -169,5 +174,6 @@ function showWorldList() {
   });
 
   renderWorldList();
-  if (!selectedWorld) askForNewWorld(); // nothing to pick from yet
+  if (getWorlds().length === 0) askForNewWorld(); // nothing to pick from yet
+  pageLoaded.then(hideLoading);
 }

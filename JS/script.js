@@ -33,6 +33,8 @@ function initPanorama() {
     image.src = `assets/images/panoramas/pano_${index + 1}.webp`;
     return image.decode().catch(() => {});
   };
+  // The menu shows once its background does
+  Promise.all([load(current), pageLoaded]).then(hideLoading);
   window.addEventListener("load", () => panoramas.forEach((_, i) => load(i)));
 
   onClick(document.getElementById("bg-toggle"), async (event) => {

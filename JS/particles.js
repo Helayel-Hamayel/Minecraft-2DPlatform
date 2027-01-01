@@ -47,6 +47,23 @@ function spawnCriticalSparks(mob) {
   }
 }
 
+// Dark hearts that jump out of whoever you hit: one for every heart of damage, and at least one
+const HEART_PICTURE = getPicture("effects/damage.png");
+const MOST_HEARTS = 10;
+
+function spawnDamageHearts(mob, damage) {
+  if (settings.lowLagMode) return;
+  const count = Math.max(1, Math.min(MOST_HEARTS, Math.floor(damage / 2)));
+  for (let i = 0; i < count && particles.length < MAX_PARTICLES; i++) {
+    const x = mob.x + mob.width / 2 + (Math.random() - 0.5) * mob.width;
+    const y = mob.y + mob.height * (0.15 + Math.random() * 0.35);
+    particles.push({
+      image: HEART_PICTURE, isWhole: true, gravity: 0.12, x, y, previousX: x, previousY: y,
+      vx: Math.random() * 3 - 1.5, vy: -2 - Math.random() * 1.2, size: 14, life: 32 + Math.random() * 14,
+    });
+  }
+}
+
 // While mining: single bits from a side of the block that is open
 function spawnMiningParticle({ col, row, type }) {
   const openSides = [[-1, 0], [1, 0], [0, -1], [0, 1]].filter(([sideCol, sideRow]) => {
@@ -104,11 +121,14 @@ function updateParticles() {
 // The glowing ones are drawn on their own, after the darkness
 function drawParticles(blend, isGlowing = false) {
   for (const particle of particles) {
-    const { image, color, textureX, textureY, size } = particle;
-    if (Boolean(color) !== isGlowing || (image && !isPictureReady(image))) continue;
+    const { image, isWhole, color, textureX, textureY, size } = particle;
+    // The hearts go with the glowing ones, or you would miss them in a cave
+    if (Boolean(color || isWhole) !== isGlowing || (image && !isPictureReady(image))) continue;
     const x = particle.previousX + (particle.x - particle.previousX) * blend - size / 2;
     const y = particle.previousY + (particle.y - particle.previousY) * blend - size;
-    if (image) {
+    if (isWhole) {
+      ctx.drawImage(image, x, y, size, size);
+    } else if (image) {
       ctx.drawImage(image, textureX, textureY, 4, 4, x, y, size, size);
     } else if (!isHidden(Math.floor(particle.x / BLOCK_SIZE), Math.floor(particle.y / BLOCK_SIZE))) {
       ctx.fillStyle = color;

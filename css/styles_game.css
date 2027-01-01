@@ -208,7 +208,7 @@ body:has(#inventoryScreen.active, #gameMenu.active, #deathScreen.active) :is(.hu
 }
 
 /* Above the hearts */
-#message {
+.hud-text {
     position: absolute;
     bottom: calc(100% + 5px);
     left: 50%;
@@ -220,7 +220,7 @@ body:has(#inventoryScreen.active, #gameMenu.active, #deathScreen.active) :is(.hu
     transition: opacity 0.6s;
 }
 
-#message.active {
+.hud-text.active {
     opacity: 1;
     transition: none;
 }
@@ -305,6 +305,18 @@ body:has(#inventoryScreen.active, #gameMenu.active, #deathScreen.active) :is(.hu
     height: 16px;
     display: block;
     image-rendering: pixelated;
+}
+
+/* Stretched and then back, when you pick it up */
+.item-icon.popping {
+    transform-origin: 50% 75%;
+    animation: itemPop 250ms ease-out both;
+}
+
+@keyframes itemPop {
+    from {
+        transform: scale(0.65, 1.45);
+    }
 }
 
 .item-count {
@@ -493,6 +505,69 @@ canvas.player-preview {
     font-size: 8px;
     line-height: 8px;
     color: #404040;
+}
+
+/* Small buttons on the right of a title (inventory_buttons.js) */
+.title-row {
+    display: flex;
+    gap: 2px;
+    height: 11px;
+}
+
+.title-row .inventory-title {
+    flex-grow: 1;
+}
+
+.inventory-button {
+    position: relative;
+    top: -2px;
+    width: 11px;
+    height: 11px;
+    background: #8b8b8b;
+    box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #555555, 0 0 0 1px #000000;
+    cursor: pointer;
+}
+
+.title-row .inventory-button + .inventory-button {
+    margin-left: 1px;
+}
+
+.inventory-button:hover {
+    background: #7c88c9;
+}
+
+.inventory-button:active {
+    box-shadow: inset 1px 1px 0 #555555, inset -1px -1px 0 #ffffff, 0 0 0 1px #000000;
+}
+
+/* The picture on it: an arrow down or up, or lines that get shorter */
+.inventory-button::after {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 7px;
+    height: 7px;
+    background: #ffffff;
+}
+
+.inventory-button.take::after {
+    clip-path: polygon(2px 0, 5px 0, 5px 3px, 7px 3px, 3.5px 7px, 0 3px, 2px 3px);
+}
+
+.inventory-button.store::after {
+    clip-path: polygon(2px 7px, 5px 7px, 5px 4px, 7px 4px, 3.5px 0, 0 4px, 2px 4px);
+}
+
+.inventory-button.sort::after {
+    background:
+        linear-gradient(#ffffff, #ffffff) 0 0 / 7px 1px no-repeat,
+        linear-gradient(#ffffff, #ffffff) 0 3px / 5px 1px no-repeat,
+        linear-gradient(#ffffff, #ffffff) 0 6px / 3px 1px no-repeat;
+}
+
+.inventory-window:not(.chest) .store {
+    display: none;
 }
 
 .inventory-window .slots-container {

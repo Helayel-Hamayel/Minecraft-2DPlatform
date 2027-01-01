@@ -1,3 +1,44 @@
+/* Between pages and while a world loads (loading.js). On top of everything until it is done */
+#loadingScreen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: calc(10 * var(--px));
+    color: white;
+    text-shadow: var(--px) var(--px) 0 #3f3f3f;
+    background: #1e150f url("../assets/images/blocks/dark_dirt.png") 0 0 / calc(16 * var(--px));
+    image-rendering: pixelated;
+    cursor: default;
+    z-index: 20000;
+}
+
+/* Only fades out, it has to be there right away */
+#loadingScreen.done {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s, visibility 0.3s;
+}
+
+.loading-bar {
+    width: calc(100 * var(--px));
+    height: calc(2 * var(--px));
+    background: #808080;
+    visibility: hidden;
+}
+
+.with-bar:not(.done) .loading-bar {
+    visibility: visible;
+}
+
+#loadingBar {
+    width: 0;
+    height: 100%;
+    background: #80ff80;
+}
+
 /* These are drawn in Minecraft pixels and enlarged as a whole, so inside them 1px is one pixel */
 .mc-button,
 .mc-toggleButton {

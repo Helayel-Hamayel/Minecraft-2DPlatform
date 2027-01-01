@@ -126,9 +126,50 @@ function renderRow(container, firstIndex) {
   container.replaceChildren(...slots);
 }
 
+// Hotbar items jump a little when you pick one up, and the name shows for a moment when you
+// switch to another one. Both like in Minecraft
+const POP_MS = 250;
+const ITEM_NAME_MS = 2000;
+let hotbarBefore = null; // id and count of every slot the last time it was drawn
+const popTimes = Array(HOTBAR_SIZE).fill(-POP_MS);
+let shownItemName = "";
+let itemNameTimer = null;
+
+function popHotbar(row) {
+  const now = performance.now();
+  const hotbar = inventory.slice(0, HOTBAR_SIZE).map((item) => (item ? { id: item.id, count: item.count } : { id: null, count: 0 }));
+  hotbar.forEach(({ id, count }, i) => {
+    const before = hotbarBefore ? hotbarBefore[i] : { id, count };
+    if (id && !isInventoryOpen && (id !== before.id || count > before.count)) popTimes[i] = now;
+    const age = now - popTimes[i];
+    const icon = row.children[i].querySelector(".item-icon");
+    if (!icon || age >= POP_MS) return;
+    icon.classList.add("popping");
+    icon.style.animationDelay = `${-age}ms`; // the slots get redrawn all the time, so it goes on where it was
+  });
+  hotbarBefore = hotbar;
+}
+
+function updateItemName() {
+  const item = getActiveItem();
+  const name = item ? item.name : "";
+  if (name === shownItemName || isInventoryOpen) return;
+  shownItemName = name;
+  const element = document.getElementById("itemName");
+  clearTimeout(itemNameTimer);
+  element.classList.toggle("active", name !== "");
+  if (!name) return;
+  element.innerText = name;
+  document.getElementById("message").classList.remove("active"); // same place
+  itemNameTimer = setTimeout(() => element.classList.remove("active"), ITEM_NAME_MS);
+}
+
 // Each row in game.html says which slot it starts from with data-first-slot
 function renderSlots() {
-  renderRow(document.getElementById("slots-container"), 0);
+  const hotbarRow = document.getElementById("slots-container");
+  renderRow(hotbarRow, 0);
+  popHotbar(hotbarRow);
+  updateItemName();
 
   if (!isInventoryOpen) return;
   document.querySelectorAll("#inventoryScreen [data-first-slot]").forEach((row) => {
@@ -140,6 +181,7 @@ function renderSlots() {
 
 function selectSlot(index) {
   activeSlotIndex = index;
+  updateItemName();
   const selector = document.getElementById("selector");
   if (selector) selector.style.left = `${START_OFFSET + index * SLOT_WIDTH}px`;
 }
@@ -153,6 +195,7 @@ function selectSlot(index) {
 // Right drag       : leave one in every slot
 // Double click     : collect the same item from everywhere into one stack
 // Shift + click    : send a stack to the other part of the screen
+// Shift + drag     : send every stack you move over
 // Shift + double click : send every stack of that item
 // 1-9 over a slot  : swap it with that hotbar slot
 // Q over a slot    : throw one, or the whole stack with Ctrl
@@ -179,6 +222,15 @@ function getHoveredItem() {
     return recipe && createItem(recipe.result, recipe.count);
   }
   return getSlot(getHoveredSlot());
+}
+
+// Name of the item under the mouse, or what the button does
+function getHoveredText() {
+  const element = document.elementFromPoint(cursor.x, cursor.y);
+  const button = element && element.closest("[data-tip]");
+  if (button) return button.dataset.tip;
+  const item = getHoveredItem();
+  return item ? item.name : "";
 }
 
 // Move as much as fits from one stack to another. Returns true if nothing is left.
@@ -358,9 +410,9 @@ function updateCursor() {
   }
 
   if (itemTooltip) {
-    const item = isInventoryOpen && !heldItem ? getHoveredItem() : null;
-    itemTooltip.style.display = item ? "block" : "none";
-    if (item) itemTooltip.innerText = item.name;
+    const text = isInventoryOpen && !heldItem ? getHoveredText() : "";
+    itemTooltip.style.display = text ? "block" : "none";
+    itemTooltip.innerText = text;
     // Keep it on screen when the mouse is near the right edge
     const maxLeft = window.innerWidth - itemTooltip.offsetWidth - 8;
     itemTooltip.style.left = `${Math.min(cursor.x + 20, maxLeft)}px`;
@@ -470,6 +522,30 @@ function quickMoveAll(index, id) {
 }
 
 //--------------------------------------------
+// Shift + drag: every slot you move over goes to the other side, like shift + clicking them all
+let sweep = null; // { area, slots } while it is going on
+
+function sweepSlot(index) {
+  if (index === -1 || sweep.slots.includes(index) || getSlotArea(index) !== sweep.area) return false;
+  sweep.slots.push(index);
+  quickMoveSlot(index);
+  return true;
+}
+
+// A fast mouse jumps over slots, so this checks the whole way from the last place
+function sweepTo(x, y) {
+  const start = { ...cursor };
+  const steps = Math.max(1, Math.ceil(Math.hypot(x - start.x, y - start.y) / 8));
+  let hasMoved = false;
+  for (let i = 1; i <= steps; i++) {
+    cursor.x = start.x + ((x - start.x) * i) / steps;
+    cursor.y = start.y + ((y - start.y) * i) / steps;
+    hasMoved = sweepSlot(getHoveredSlot()) || hasMoved;
+  }
+  return hasMoved;
+}
+
+//--------------------------------------------
 // Mouse buttons
 function pressSlot(index, event) {
   const isLeft = event.button === 0;
@@ -483,6 +559,7 @@ function pressSlot(index, event) {
   }
 
   if (event.shiftKey && !heldItem) {
+    if (isLeft) sweep = { area: getSlotArea(index), slots: [index] };
     if (isDouble && lastClick.movedId) {
       quickMoveAll(index, lastClick.movedId);
     } else {
@@ -500,6 +577,7 @@ function pressSlot(index, event) {
 }
 
 function releaseMouse(event) {
+  if (event.button === 0) sweep = null;
   if (!drag || event.button !== drag.button) return;
   const index = getHoveredSlot();
 
@@ -514,9 +592,15 @@ function initInventoryScreen() {
   if (!inventoryScreen) return;
 
   window.addEventListener("mousemove", (event) => {
+    const isSweeping = isInventoryOpen && sweep && event.shiftKey && !heldItem;
+    const hasSwept = isSweeping && sweepTo(event.clientX, event.clientY);
     cursor.x = event.clientX;
     cursor.y = event.clientY;
     if (!isInventoryOpen) return;
+    if (hasSwept) {
+      updateInventoryScreen();
+      return;
+    }
     if (drag && heldItem && addSlotToDrag(getHoveredSlot())) updateInventoryScreen();
     else updateCursor();
   });
@@ -556,6 +640,7 @@ function initInventoryScreen() {
 // The top half of the window depends on the screen: "inventory", "table", "chest" or "furnace"
 function setInventoryOpen(open, screen, container) {
   drag = null;
+  sweep = null;
   // Put the held item back before closing, or throw it if there is no room
   if (!open && heldItem) {
     const leftover = addItem(heldItem);

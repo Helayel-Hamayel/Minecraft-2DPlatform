@@ -37,12 +37,14 @@
     <script src="JS/inventory.js" defer></script>
     <script src="JS/crafting.js" defer></script>
     <script src="JS/containers.js" defer></script>
+    <script src="JS/inventory_buttons.js" defer></script>
     <script src="JS/drops.js" defer></script>
     <script src="JS/particles.js" defer></script>
     <script src="JS/mining.js" defer></script>
     <script src="JS/falling.js" defer></script>
     <script src="JS/input.js" defer></script>
     <script src="JS/health.js" defer></script>
+    <script src="JS/bonus_chest.js" defer></script>
     <script src="JS/beds.js" defer></script>
     <script src="JS/hunger.js" defer></script>
     <script src="JS/mobs.js" defer></script>
@@ -50,6 +52,7 @@
     <script src="JS/arrows.js" defer></script>
     <script src="JS/explosions.js" defer></script>
     <script src="JS/monsters.js" defer></script>
+    <script src="JS/attack.js" defer></script>
     <script src="JS/mob_models.js" defer></script>
     <script src="JS/map.js" defer></script>
     <script src="JS/music.js" defer></script>
@@ -61,10 +64,17 @@
     <script src="JS/game.js" defer></script>
 </head>
     <body>
+        <section id="loadingScreen">
+            <span id="loadingTitle"></span>
+            <span id="loadingText"></span>
+            <section class="loading-bar"><section id="loadingBar"></section></section>
+        </section>
+        <script src="JS/loading.js"></script>
         <canvas id="gameCanvas"></canvas>
 
         <section class="hud-container">
-            <span id="message"></span>
+            <span class="hud-text" id="message"></span>
+            <span class="hud-text" id="itemName"></span>
             <section class="status-bars">
                 <section id="hearts"></section>
                 <section class="right-bars">
@@ -96,7 +106,11 @@
                     </section>
                 </section>
                 <section class="chest-area">
-                    <span class="inventory-title">Chest</span>
+                    <section class="title-row">
+                        <span class="inventory-title">Chest</span>
+                        <a class="inventory-button take" data-action="takeAll" data-tip="Take All"></a>
+                        <a class="inventory-button sort" data-action="sortChest" data-tip="Sort Chest"></a>
+                    </section>
                     <section class="slots-container chest-row"></section>
                     <section class="slots-container chest-row"></section>
                     <section class="slots-container chest-row"></section>
@@ -109,7 +123,11 @@
                     <section class="furnace-arrow"><section id="furnaceArrow"></section></section>
                     <section id="furnaceOutput"></section>
                 </section>
-                <span class="inventory-title">Inventory</span>
+                <section class="title-row">
+                    <span class="inventory-title">Inventory</span>
+                    <a class="inventory-button store" data-action="storeAll" data-tip="Store All (Shift: hotbar too)"></a>
+                    <a class="inventory-button sort" data-action="sortInventory" data-tip="Sort Inventory"></a>
+                </section>
                 <section class="slots-container" data-first-slot="9"></section>
                 <section class="slots-container" data-first-slot="18"></section>
                 <section class="slots-container" data-first-slot="27"></section>
@@ -140,6 +158,7 @@
                 <label class="name-box">World Name
                     <input id="worldName" type="text" maxlength="32" autocomplete="off" spellcheck="false">
                 </label>
+                <a class="mc-button" id="bonusChest" href="#"><span>Bonus Chest: OFF</span></a>
                 <section class="dialog-buttons">
                     <a class="mc-button medium" id="dialogConfirm" href="#"><span></span></a>
                     <a class="mc-button medium" id="dialogCancel" href="#"><span>Cancel</span></a>

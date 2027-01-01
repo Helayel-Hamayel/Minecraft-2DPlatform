@@ -1,21 +1,6 @@
 // Shared helpers used by every page. Load this before the page's own script.
 
 //--------------------------------------------
-// GUI scale, like the one in Minecraft: the biggest size where a 320x240 screen still fits.
-// Every menu, button and slot uses it through --gui and --px in styles_MC.css
-const GUI_WIDTH = 320;
-const GUI_HEIGHT = 240;
-
-function updateGuiScale() {
-  const fit = Math.min(window.innerWidth / GUI_WIDTH, window.innerHeight / GUI_HEIGHT);
-  const scale = Math.max(1, Math.floor(fit * 2) / 2); // steps of 0.5
-  document.documentElement.style.setProperty("--gui", scale);
-}
-
-window.addEventListener("resize", updateGuiScale);
-updateGuiScale();
-
-//--------------------------------------------
 // Sounds
 
 const SFX_VOLUME = 0.4;
@@ -63,14 +48,19 @@ function playSfx(index) {
   playAudio(sound);
 }
 
-// Play a sound, then change page once it had time to finish
-function delayAndPlay(event, sfxIndex, path) {
-  event.preventDefault();
+// Play a sound, then change page once it had time to finish. loadingText is what the loading
+// screen says in between
+function changePage(sfxIndex, path, ...loadingText) {
   playSfx(sfxIndex);
-
+  showLoading(...loadingText);
   setTimeout(() => {
     window.location.href = path;
   }, SFX_LENGTH_MS);
+}
+
+function delayAndPlay(event, sfxIndex, path, ...loadingText) {
+  event.preventDefault();
+  changePage(sfxIndex, path, ...loadingText);
 }
 
 // Add a click listener only if the element exists on this page
